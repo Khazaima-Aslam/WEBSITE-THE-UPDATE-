@@ -898,18 +898,19 @@
      contact page with the topic pre-filled. */
   const designGrid = $("#design-grid");
   if (designGrid) {
-    designGrid.innerHTML = DESIGN_SERVICES.map((d) => `
-      <article class="design-cat" id="svc-${d.id}">
+    designGrid.innerHTML = DESIGN_SERVICES.map((d, i) => `
+      <article class="design-cat" id="svc-${d.id}" data-design="${d.id}">
         <button class="design-cat__head" data-toggle-design="${d.id}" aria-expanded="false">
-          <img class="design-cat__thumb" src="${d.img}" alt="" loading="lazy" width="80" height="80" decoding="async" />
+          <img class="design-cat__thumb" src="assets/img/design/${d.id}.png" alt="" loading="lazy" width="112" height="112" decoding="async" />
           <span class="design-cat__head-text">
             <strong>${esc(d.name)}</strong>
             <small>${esc(d.startingPrice)}</small>
           </span>
+          <span class="design-cat__num">${String(i + 1).padStart(2, "0")}</span>
           <svg class="ic design-cat__chev"><use href="#i-chev-d"/></svg>
         </button>
-        <div class="design-cat__detail">
-          <figure class="design-cat__fig"><img src="${d.img}" alt="${esc(d.alt)}" loading="lazy" width="900" height="600" decoding="async" /></figure>
+        <div class="design-cat__detail"><div class="design-cat__inner">
+          <div class="design-cat__slot"></div>
           <div class="design-cat__body">
             <p>${esc(d.desc)}</p>
             <ul class="design-cat__packages">
@@ -918,26 +919,46 @@
             <p class="design-cat__provider">${icon("i-badge")} Delivered by <strong>${esc(d.provider)}</strong></p>
             <a class="btn btn--brand" href="contact.html?topic=Design+Service&amp;service=${encodeURIComponent(d.name)}#contact-form">Request Service ${icon("i-arrow-r")}</a>
           </div>
-        </div>
+        </div></div>
       </article>`).join("");
+
+    /* one 3D viewer: beside the list on wide screens, inside the open card on narrow ones */
+    const view = $("#design-view");
+    const viewHome = view && view.parentElement;
+    const narrow = () => mq("(max-width: 979px)");
+    const place = () => {
+      if (!view) return;
+      const opened = $(".design-cat.is-open", designGrid);
+      const slot = opened && narrow() ? $(".design-cat__slot", opened) : viewHome;
+      if (slot && view.parentElement !== slot) slot.appendChild(view);
+      view.hidden = narrow() && !opened;
+    };
+    const select = (card) => {
+      const id = card.dataset.design;
+      const d = DESIGN_SERVICES.find((x) => x.id === id);
+      designGrid.dataset.active = id;
+      const nm = $("#design-view-name"); if (nm && d) nm.textContent = d.name;
+      document.dispatchEvent(new CustomEvent("design:select", { detail: id }));
+    };
+    const openCard = (card) => {
+      $$(".design-cat", designGrid).forEach((c) => { c.classList.remove("is-open"); $(".design-cat__head", c).setAttribute("aria-expanded", "false"); });
+      if (card) { card.classList.add("is-open"); $(".design-cat__head", card).setAttribute("aria-expanded", "true"); select(card); }
+      place();
+    };
 
     designGrid.addEventListener("click", (e) => {
       const b = e.target.closest("[data-toggle-design]"); if (!b) return;
       const card = b.closest(".design-cat");
-      const wasOpen = card.classList.contains("is-open");
-      $$(".design-cat", designGrid).forEach((c) => { c.classList.remove("is-open"); $(".design-cat__head", c).setAttribute("aria-expanded", "false"); });
-      if (!wasOpen) { card.classList.add("is-open"); b.setAttribute("aria-expanded", "true"); }
+      openCard(card.classList.contains("is-open") && narrow() ? null : card);
     });
+    window.addEventListener("resize", place);
 
     /* deep link e.g. design.html#svc-interior opens straight to that category */
-    if (location.hash) {
-      const target = $(location.hash);
-      if (target && target.classList.contains("design-cat")) {
-        target.classList.add("is-open");
-        $(".design-cat__head", target).setAttribute("aria-expanded", "true");
-        setTimeout(() => target.scrollIntoView({ behavior: "smooth", block: "center" }), 200);
-      }
-    }
+    const target = location.hash && $(location.hash);
+    if (target && target.classList.contains("design-cat")) {
+      openCard(target);
+      setTimeout(() => target.scrollIntoView({ behavior: "smooth", block: "center" }), 200);
+    } else openCard($(".design-cat", designGrid));
   }
 
   /* ── 16 · supplier directory (suppliers.html) ────────────── */

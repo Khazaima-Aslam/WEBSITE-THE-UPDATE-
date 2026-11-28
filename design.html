@@ -24,7 +24,7 @@
   <link rel="apple-touch-icon" href="assets/img/logo-mark.png" />
   <link rel="preload" href="assets/fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="assets/css/styles.css?v=30" />
-  <link rel="stylesheet" href="assets/css/buildstruct.css?v=4" />
+  <link rel="stylesheet" href="assets/css/buildstruct.css?v=5" />
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to main content</a>
@@ -123,7 +123,15 @@
       </div>
     </div>
 
-    <div class="design-grid" id="design-grid" data-reveal-group></div>
+    <div class="dsn">
+      <div class="dsn__aside">
+        <div class="dsn__view" id="design-view">
+          <div class="bs-stage bs-stage--design" id="design-stage" role="img" aria-label="3D model of the selected design service"><span class="bs-stage__hint">Drag to rotate</span></div>
+          <p class="dsn__name" id="design-view-name">Architectural Design</p>
+        </div>
+      </div>
+      <div class="design-grid" id="design-grid"></div>
+    </div>
 
     <p class="design-cta" data-reveal>Not sure which service you need? <a href="mailto:design@ckabuildstruct.com">Talk to the design studio <svg class="ic"><use href="#i-arrow-r"/></svg></a></p>
   </div>
@@ -304,6 +312,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="assets/js/data.js?v=21"></script>
 <script src="assets/js/store.js?v=30"></script>
-<script src="assets/js/public-catalogue.js?v=3"></script>
+<script src="assets/js/public-catalogue.js?v=4"></script>
+<script type="module" src="assets/js/three-scenes.js?v=5"></script>
 </body>
 </html>

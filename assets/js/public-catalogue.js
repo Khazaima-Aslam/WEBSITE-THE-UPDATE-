@@ -204,7 +204,7 @@
 
   function startApplication(client) {
     const script = document.createElement("script");
-    script.src = "assets/js/app.js?v=28";
+    script.src = "assets/js/app.js?v=29";
     script.defer = false;
     script.onerror = function () { console.error("CKA PUBLIC: app.js failed to load"); };
     script.onload = function () {

@@ -8,6 +8,7 @@
    5. #mark-stage  — the logo mark, extruded, opening into an exploded view.
    6–9. #svc-*     — construction service tabs: site, design, online, extras.
    10. #card-*     — materials page stage cards, built from the homepage materials.
+   11. #design-stage — design studio viewer, one model per design service.
    White "architectural model" surfaces with black edges, one orange element.
    Renders only while on screen; static frame for reduced motion. */
 import * as THREE from "../vendor/three.module.min.js";
@@ -973,7 +974,279 @@ function stageCardScene(stage, kind) {
   l.start();
 }
 
-if (webglOK()) {
+
+/* ─────────────── 11 · design studio (design.html) ───────────────
+   One viewer, twelve small models: the page tells it which service is
+   open. Models share the paper-and-ink look, one orange element each. */
+export function designModel(id) {
+  const ink = 0x111111;
+  const white = paper(0xf4f4f6, 0.85), grey = paper(0xe2e2e6), mid = paper(0xcfcfd4, 0.9);
+  const glass = paper(0x2c2c30, 0.35), accent = paper(ORANGE, 0.5);
+  const steel = new THREE.MeshStandardMaterial({ color: 0x9a9aa0, roughness: 0.35, metalness: 0.7 });
+  const g = new THREE.Group();
+  let tick = () => {};
+  let dist = 12, lookY = 1.0;
+  const B = (w, h, d, x, y, z, mat = white, eo = 0.75, parent = g) => {
+    const b = block(new THREE.BoxGeometry(w, h, d), mat, mat === accent ? 0x7a2400 : ink, mat === accent ? 0.5 : eo);
+    b.position.set(x, y + h / 2, z); parent.add(b); return b;
+  };
+  const L = (pts, color = ink, o = 0.7, parent = g) => {
+    const v = []; for (let i = 0; i < pts.length; i += 3) v.push(new THREE.Vector3(pts[i], pts[i + 1], pts[i + 2]));
+    const l = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(v), edgeMat(color, o)); parent.add(l); return l;
+  };
+  const sheet = (w, d, y = 0, parent = g) => {
+    const s = block(new THREE.BoxGeometry(w, 0.04, d), paper(0xfbfbfc, 0.95), ink, 0.35);
+    s.position.y = y + 0.02; parent.add(s); return s;
+  };
+  // a plan as wall segments [x1,z1,x2,z2] drawn on a sheet
+  const planLines = (W, y, parent = g, o = 0.75) => {
+    const p = []; W.forEach(([a, b, c, d]) => p.push(a, y, b, c, y, d)); return L(p, ink, o, parent);
+  };
+  const tree = (x, z, s = 1, parent = g) => {
+    const t = new THREE.Group(); t.position.set(x, 0, z); t.scale.setScalar(s); parent.add(t);
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.6, 8), mid); trunk.position.y = 0.3; trunk.castShadow = true; t.add(trunk);
+    const crown = block(new THREE.IcosahedronGeometry(0.42, 1), white, ink, 0.35); crown.position.y = 0.9; t.add(crown);
+    return t;
+  };
+  const house = (parent = g) => {
+    const h = new THREE.Group(); parent.add(h);
+    B(3.2, 1.0, 2.4, 0, 0, 0, white, 0.75, h);
+    B(3.6, 0.1, 2.8, 0.2, 1.0, 0, grey, 0.6, h);
+    B(2.0, 0.9, 2.2, 0.6, 1.1, -0.1, white, 0.75, h);
+    B(2.3, 0.08, 2.5, 0.6, 2.0, -0.1, grey, 0.6, h);
+    B(1.4, 0.32, 0.04, 0.6, 1.4, 1.0, glass, 0.6, h);
+    B(1.0, 0.6, 0.04, -0.8, 0.2, 1.2, glass, 0.6, h);
+    return h;
+  };
+  const W1 = [[-1.6, -1.2, 1.6, -1.2], [1.6, -1.2, 1.6, 1.2], [1.6, 1.2, 0.3, 1.2], [-0.4, 1.2, -1.6, 1.2], [-1.6, 1.2, -1.6, -1.2],
+    [-0.3, -1.2, -0.3, 0.2], [-1.6, 0, -0.9, 0], [0.6, 1.2, 0.6, 0.4], [0.6, -0.2, 1.6, -0.2]];
+
+  switch (id) {
+    case "arch": { // house on its drawing sheet, the plan visible around it
+      sheet(5.4, 4.0);
+      planLines(W1.map(([a, b, c, d]) => [a - 0.9, b, c - 0.9, d]), 0.045, g, 0.35);
+      const h = house(); h.scale.setScalar(0.8); h.position.set(0.6, 0.04, 0.1);
+      B(0.4, 0.62, 0.04, -0.15, 0.04, 1.08, accent);
+      L([-2.5, 0.05, 1.8, -1.6, 0.05, 1.8, -2.5, 0.05, 1.7, -2.5, 0.05, 1.9, -1.6, 0.05, 1.7, -1.6, 0.05, 1.9], ink, 0.5);
+      tick = (t) => { h.position.y = 0.04 + Math.max(0, Math.sin(t * 0.9)) * 0.25; };
+      break;
+    }
+    case "structural": { // a frame with its rebar showing through the concrete
+      const conc = new THREE.MeshStandardMaterial({ color: 0xf2f2f4, roughness: 0.85, transparent: true, opacity: 0.9 });
+      const cols = [[-1.3, -0.8], [0, -0.8], [1.3, -0.8], [-1.3, 0.8], [0, 0.8], [1.3, 0.8]];
+      B(3.4, 0.12, 2.3, 0, 0, 0, grey, 0.4);
+      const shells = [];
+      for (let f = 0; f < 2; f++) {
+        cols.forEach(([x, z]) => shells.push(B(0.22, 1.1, 0.22, x, 0.12 + f * 1.2, z, conc, 0.5)));
+        shells.push(B(2.84, 0.18, 0.18, 0, 1.22 + f * 1.2, -0.8, conc, 0.5), B(2.84, 0.18, 0.18, 0, 1.22 + f * 1.2, 0.8, conc, 0.5));
+        [-1.3, 0, 1.3].forEach((x) => shells.push(B(0.18, 0.18, 1.78, x, 1.22 + f * 1.2, 0, conc, 0.5)));
+      }
+      // rebar cages: four bars per column, orange stirrups on the front-left column
+      const bars = [];
+      cols.forEach(([x, z]) => { [[-0.06, -0.06], [0.06, -0.06], [0.06, 0.06], [-0.06, 0.06]].forEach(([a, b]) => bars.push(x + a, 0.12, z + b, x + a, 2.5, z + b)); });
+      L(bars, 0x55555a, 0.9);
+      const st = [];
+      for (let y = 0.25; y < 2.45; y += 0.18) { const x = -1.3, z = 0.8, r = 0.075; st.push(x - r, y, z - r, x + r, y, z - r, x + r, y, z - r, x + r, y, z + r, x + r, y, z + r, x - r, y, z + r, x - r, y, z + r, x - r, y, z - r); }
+      L(st, ORANGE, 1);
+      tick = (t) => { conc.opacity = 0.35 + 0.55 * (0.5 + 0.5 * Math.cos(t * 0.9)); };
+      dist = 11.5; lookY = 1.1;
+      break;
+    }
+    case "interior": { // a room cut open: sofa, table, rug and an orange lamp
+      B(4.0, 0.1, 3.2, 0, 0, 0, grey, 0.5);
+      B(4.0, 2.0, 0.1, 0, 0.1, -1.55, white, 0.6);
+      B(0.1, 2.0, 3.2, -1.95, 0.1, 0, white, 0.6);
+      B(1.6, 0.9, 0.02, 0.6, 0.7, -1.49, glass, 0.6);
+      const rug = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 1.5), paper(0xd9d9de, 1)); rug.rotation.x = -Math.PI / 2; rug.position.set(0.1, 0.105, 0.1); rug.receiveShadow = true; g.add(rug);
+      B(2.0, 0.35, 0.8, -0.2, 0.1, -0.9, white); B(2.0, 0.4, 0.18, -0.2, 0.45, -1.22, white); B(0.18, 0.3, 0.8, -1.12, 0.45, -0.9, white); B(0.18, 0.3, 0.8, 0.72, 0.45, -0.9, white);
+      const table = B(0.9, 0.06, 0.55, 0.1, 0.42, 0.3, white);
+      [[-0.38, -0.22], [0.38, -0.22], [-0.38, 0.22], [0.38, 0.22]].forEach(([x, z]) => B(0.04, 0.32, 0.04, 0.1 + x, 0.1, 0.3 + z, mid, 0.4));
+      B(0.03, 1.2, 0.03, 1.35, 0.1, -1.1, mid, 0.4);
+      const shade = block(new THREE.CylinderGeometry(0.16, 0.26, 0.28, 24, 1, true), accent, 0x7a2400, 0.5); shade.position.set(1.35, 1.36, -1.1); g.add(shade);
+      B(0.6, 0.02, 0.4, 0.15, 0.48, 0.3, glass, 0.4);
+      tick = (t) => { shade.rotation.y = t * 0.3; table.position.y = 0.45 + Math.sin(t) * 0; };
+      dist = 12.5; lookY = 0.8;
+      break;
+    }
+    case "exterior": { // a facade with vertical fins, canopy and an orange entrance
+      B(4.4, 0.1, 2.6, 0, 0, 0, grey, 0.4);
+      B(3.4, 2.2, 1.8, 0, 0.1, -0.2, white);
+      B(2.0, 1.2, 0.04, 0.5, 0.95, 0.71, glass, 0.6);
+      for (let i = 0; i < 9; i++) B(0.06, 1.3, 0.22, -0.45 + i * 0.25, 0.9, 0.82, white, 0.6);
+      B(1.6, 0.08, 0.9, -1.0, 0.95, 0.95, white, 0.7);
+      B(0.5, 0.85, 0.04, -1.2, 0.1, 0.71, accent);
+      B(1.2, 0.04, 0.04, -1.0, 2.3, 0.71, mid, 0.4);
+      const trees = [tree(1.9, 0.9, 0.9), tree(-2.0, -0.6, 1.1)];
+      tick = (t) => trees.forEach((tr, i) => { tr.rotation.z = Math.sin(t * 1.3 + i) * 0.03; });
+      dist = 12; lookY = 1.1;
+      break;
+    }
+    case "2d": { // a sheet whose plan draws itself, dimensions and a north arrow
+      const s = new THREE.Group(); s.rotation.x = -0.05; g.add(s);
+      sheet(5.0, 3.6, 0, s);
+      const pl = planLines(W1, 0.05, s, 0.9);
+      const dims = L([-1.6, 0.05, 1.6, 1.6, 0.05, 1.6, -1.6, 0.05, 1.5, -1.6, 0.05, 1.7, 1.6, 0.05, 1.5, 1.6, 0.05, 1.7, 2.0, 0.05, -1.2, 2.0, 0.05, 1.2, 1.9, 0.05, -1.2, 2.1, 0.05, -1.2, 1.9, 0.05, 1.2, 2.1, 0.05, 1.2], ink, 0.4, s);
+      L([1.75, 0.05, -1.65, 2.35, 0.05, -1.65, 2.35, 0.05, -1.65, 2.35, 0.05, -1.25, 1.75, 0.05, -1.25, 2.35, 0.05, -1.25], ink, 0.5, s);
+      const arrow = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.34, 3), accent); arrow.rotation.x = -Math.PI / 2; arrow.position.set(-2.1, 0.08, -1.3); s.add(arrow);
+      const n = W1.length;
+      tick = (t) => {
+        const u = (t % 6) / 6, k = Math.min(1, u / 0.5);
+        pl.geometry.setDrawRange(0, Math.ceil(k * n) * 2);
+        dims.material.opacity = u > 0.5 ? 0.4 : 0;
+      };
+      dist = 12; lookY = 0;
+      break;
+    }
+    case "3dmodel": { // the same house as wireframe and solid, crossfading
+      const h = house(); h.position.y = 0.05;
+      B(4.2, 0.05, 3.2, 0, 0, 0, grey, 0.3);
+      const door = B(0.4, 0.62, 0.04, -0.6, 0.05, 1.22, accent);
+      const meshes = []; h.traverse((o) => { if (o.isMesh) { o.material = o.material.clone(); o.material.transparent = true; meshes.push(o); } });
+      tick = (t) => { const k = 0.5 + 0.5 * Math.cos(t * 0.8); meshes.forEach((m) => { m.material.opacity = 0.08 + 0.92 * k; m.castShadow = k > 0.5; }); };
+      dist = 11; lookY = 0.9;
+      break;
+    }
+    case "3dviz": { // a camera orbiting the house, its view cone in orange
+      const h = house(); h.scale.setScalar(0.85);
+      B(4.2, 0.05, 3.2, 0, 0, 0, grey, 0.3);
+      const rig = new THREE.Group(); g.add(rig);
+      const cam = new THREE.Group(); rig.add(cam); cam.position.set(2.6, 1.5, 0);
+      B(0.36, 0.26, 0.24, 0, -0.13, 0, paper(0x1a1a1c, 0.5), 0.6, cam);
+      const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.16, 20), paper(0x1a1a1c, 0.4)); lens.rotation.z = Math.PI / 2; lens.position.x = -0.24; cam.add(lens);
+      const fr = []; const tip = [-0.3, 0, 0];
+      [[-2.1, 0.8, 0.9], [-2.1, 0.8, -0.9], [-2.1, -1.1, -0.9], [-2.1, -1.1, 0.9]].forEach((c) => fr.push(...tip, ...c));
+      fr.push(-2.1, 0.8, 0.9, -2.1, 0.8, -0.9, -2.1, 0.8, -0.9, -2.1, -1.1, -0.9, -2.1, -1.1, -0.9, -2.1, -1.1, 0.9, -2.1, -1.1, 0.9, -2.1, 0.8, 0.9);
+      L(fr, ORANGE, 0.85, cam);
+      tick = (t) => { rig.rotation.y = t * 0.35; };
+      dist = 12.5; lookY = 1.0;
+      break;
+    }
+    case "working": { // a fanned A1 set, the top sheet showing a wall section
+      const sheets = [];
+      for (let i = 0; i < 5; i++) {
+        const s = new THREE.Group(); g.add(s); sheets.push(s);
+        sheet(3.8, 2.7, 0, s);
+        L([1.1, 0.045, 0.85, 1.85, 0.045, 0.85, 1.1, 0.045, 0.85, 1.1, 0.045, 1.3], ink, 0.5, s);
+        s.position.y = i * 0.045;
+      }
+      const top = sheets[4];
+      L([-1.2, 0.05, -0.9, -1.2, 0.05, 0.9, -0.8, 0.05, -0.9, -0.8, 0.05, 0.9, -1.2, 0.05, -0.2, 0.6, 0.05, -0.2, -0.8, 0.05, 0.2, 0.6, 0.05, 0.2,
+        0.6, 0.05, -0.2, 0.6, 0.05, 0.2, -1.0, 0.05, -0.9, -1.0, 0.05, 0.9], ink, 0.8, top);
+      const hatch = []; for (let x = -1.15; x < -0.8; x += 0.08) hatch.push(x, 0.05, -0.9, x + 0.05, 0.05, -0.75);
+      L(hatch, ink, 0.35, top);
+      const stamp = block(new THREE.BoxGeometry(0.6, 0.02, 0.32), accent, 0x7a2400, 0.5); stamp.position.set(1.2, 0.06, -0.9); top.add(stamp);
+      tick = (t) => sheets.forEach((s, i) => { s.rotation.y = (i - 2) * 0.07 * (0.6 + 0.4 * Math.sin(t * 0.8)); });
+      dist = 11; lookY = 0.1;
+      break;
+    }
+    case "construction-dwg": { // the drawing set out on the ground: grid, pegs and the frame
+      B(5.2, 0.05, 3.8, 0, 0, 0, grey, 0.3);
+      const grid = []; [-1.8, -0.6, 0.6, 1.8].forEach((x) => grid.push(x, 0.06, -1.7, x, 0.06, 1.7)); [-1.2, 0, 1.2].forEach((z) => grid.push(-2.4, 0.06, z, 2.4, 0.06, z));
+      L(grid, ink, 0.35);
+      const pegs = [];
+      [-1.8, -0.6, 0.6, 1.8].forEach((x) => [-1.2, 0, 1.2].forEach((z) => {
+        const p = block(new THREE.BoxGeometry(0.08, 0.26, 0.08), accent, 0x7a2400, 0.5); p.position.set(x, 0.18, z); g.add(p); pegs.push(p);
+      }));
+      const cols = [];
+      [-1.8, -0.6, 0.6].forEach((x) => [-1.2, 0].forEach((z) => cols.push(B(0.16, 1.2, 0.16, x, 0.05, z, white, 0.7))));
+      const slab = B(2.7, 0.1, 1.5, -0.6, 1.25, -0.6, white, 0.6);
+      tick = (t) => {
+        const u = (t % 6) / 6, k = smooth(clamp01((u - 0.15) / 0.4));
+        cols.forEach((c) => { c.scale.y = Math.max(0.001, k); c.position.y = 0.05 + 0.6 * k; });
+        slab.visible = u > 0.6 && u < 0.97; pegs.forEach((p) => { p.visible = k < 0.99 || u > 0.97; });
+      };
+      dist = 11; lookY = 0.5;
+      break;
+    }
+    case "renovation": { // an existing house, a new wing sliding into place
+      B(4.6, 0.05, 3.0, 0, 0, 0, grey, 0.3);
+      B(2.2, 1.3, 2.0, -0.9, 0.05, 0, mid, 0.6);
+      const roof = new THREE.Shape(); roof.moveTo(-1.15, 0); roof.lineTo(1.15, 0); roof.lineTo(0, 0.7); roof.closePath();
+      const rg = new THREE.ExtrudeGeometry(roof, { depth: 2.1, bevelEnabled: false }); rg.translate(0, 0, -1.05);
+      const r = block(rg, mid, ink, 0.6); r.position.set(-0.9, 1.35, 0); g.add(r);
+      B(0.8, 0.5, 0.04, -0.9, 0.5, 1.0, glass, 0.6);
+      const wing = new THREE.Group(); g.add(wing);
+      B(1.7, 1.0, 1.6, 0, 0.05, 0, white, 0.8, wing);
+      B(1.9, 0.08, 1.8, 0, 1.05, 0, white, 0.6, wing);
+      B(0.5, 0.8, 0.04, -0.3, 0.05, 0.81, accent, 0.5, wing);
+      B(0.6, 0.4, 0.04, 0.35, 0.45, 0.81, glass, 0.6, wing);
+      tick = (t) => { const u = (t % 6) / 6, k = smooth(clamp01((u - 0.1) / 0.35)) * (1 - smooth(clamp01((u - 0.85) / 0.15))); wing.position.set(1.15, (1 - k) * 1.6, 0.2); };
+      dist = 11.5; lookY = 0.9;
+      break;
+    }
+    case "landscape": { // plot with path, pool, lawn and trees
+      B(5.2, 0.12, 3.8, 0, 0, 0, grey, 0.35);
+      B(2.0, 0.9, 1.5, -1.4, 0.12, -0.9, white);
+      B(2.3, 0.08, 1.8, -1.4, 1.02, -0.9, grey, 0.6);
+      const pool = B(1.6, 0.04, 0.8, 1.2, 0.12, -1.1, glass, 0.5);
+      for (let i = 0; i < 5; i++) B(0.5, 0.03, 0.32, -0.4 + i * 0.18, 0.12, 0.3 + i * 0.32, white, 0.5);
+      const lawn = new THREE.Mesh(new THREE.PlaneGeometry(2.0, 1.5), paper(0xdedee3, 1)); lawn.rotation.x = -Math.PI / 2; lawn.position.set(1.4, 0.125, 0.8); lawn.receiveShadow = true; g.add(lawn);
+      B(0.8, 0.22, 0.28, 1.4, 0.12, 0.2, accent);
+      const trees = [tree(2.2, 1.4, 0.8), tree(0.7, 1.4, 0.65), tree(-2.2, 1.2, 0.9), tree(2.3, -0.2, 0.6)];
+      tick = (t) => { trees.forEach((tr, i) => { tr.rotation.z = Math.sin(t * 1.2 + i) * 0.04; }); pool.children[0].material.color.setHSL(0, 0, 0.17 + Math.sin(t * 1.5) * 0.02); };
+      dist = 11.5; lookY = 0.4;
+      break;
+    }
+    default: { // anything else: a gate, a dome and a signboard
+      B(5.0, 0.05, 3.0, 0, 0, 0, grey, 0.3);
+      B(1.6, 0.8, 0.2, -1.5, 0.05, 0.6, white); B(1.6, 0.8, 0.2, 1.0, 0.05, 0.6, white);
+      B(0.3, 1.1, 0.3, -0.55, 0.05, 0.6, white); B(0.3, 1.1, 0.3, 0.05, 0.05, 0.6, white);
+      B(1.3, 1.1, 1.3, 0.2, 0.05, -0.8, white);
+      const dome = block(new THREE.SphereGeometry(0.6, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2), white, ink, 0.3); dome.position.set(0.2, 1.15, -0.8); g.add(dome);
+      const sign = new THREE.Group(); sign.position.set(-1.6, 0.05, -0.7); g.add(sign);
+      B(0.06, 1.3, 0.06, -0.4, 0, 0, mid, 0.4, sign); B(0.06, 1.3, 0.06, 0.4, 0, 0, mid, 0.4, sign);
+      B(1.1, 0.5, 0.06, 0, 0.95, 0, accent, 0.5, sign);
+      tick = (t) => { sign.rotation.y = Math.sin(t * 0.7) * 0.25; };
+      dist = 11.5; lookY = 0.7;
+    }
+  }
+  return { group: g, tick, dist, lookY };
+}
+
+export function designStudioScene(stage, getId) {
+  const renderer = makeRenderer(stage);
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(28, 1, 0.1, 100);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0xd9d9de, 1.6));
+  const sun = new THREE.DirectionalLight(0xffffff, 2.1);
+  sun.position.set(5, 11, 7); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
+  Object.assign(sun.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6, near: 1, far: 30 });
+  sun.shadow.radius = 5; sun.shadow.bias = -0.0008; scene.add(sun);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.ShadowMaterial({ opacity: 0.1 }));
+  ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+  const holder = new THREE.Group(); scene.add(holder);
+  const cache = {};
+  let cur = null, curId = null, swap = 1, dist = 12, lookY = 1;
+  const show = (id) => {
+    if (id === curId) return;
+    curId = id;
+    if (cur) holder.remove(cur.group);
+    cur = cache[id] || (cache[id] = designModel(id));
+    holder.add(cur.group); swap = 0;
+    stage.setAttribute("aria-label", "3D model: " + (stage.dataset["label_" + id] || id));
+  };
+  show(getId() || "arch");
+  document.addEventListener("design:select", (e) => { show(e.detail); l.start(); });
+  const drag = dragRotate(renderer.domElement);
+  const tick = (dt, now) => {
+    const t = reduced ? 3 : now;
+    cur.tick(t);
+    swap = Math.min(1, swap + dt * 2.5);
+    const e = 1 - Math.pow(1 - swap, 3);
+    holder.scale.setScalar(0.9 + 0.1 * e);
+    holder.position.y = (1 - e) * -0.3;
+    holder.rotation.y = 0.55 + drag.step(dt, 0.12) + (1 - e) * 0.4;
+    dist += (cur.dist - dist) * Math.min(1, dt * 6); lookY += (cur.lookY - lookY) * Math.min(1, dt * 6);
+    const d = camera.aspect < 1 ? dist * 1.35 : camera.aspect < 1.25 ? dist * 1.12 : dist;
+    camera.position.set(d * 0.62, lookY + d * 0.45, d * 0.66);
+    camera.lookAt(0, lookY, 0);
+  };
+  const l = loop(stage, renderer, scene, camera, tick);
+  stage.classList.add("is-live");
+  l.start();
+}
+
+if (webglOK() && !window.__noAutoScenes) {
   const run = (id, fn, ...args) => {
     const el = document.getElementById(id);
     if (!el) return;
@@ -991,4 +1264,5 @@ if (webglOK()) {
   run("card-grey", stageCardScene, "grey");
   run("card-finish", stageCardScene, "finish");
   run("card-plumb", stageCardScene, "plumb");
+  run("design-stage", designStudioScene, () => (document.getElementById("design-grid") || {}).dataset?.active);
 }

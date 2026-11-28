@@ -374,3 +374,26 @@ h1 em,h2 em{ font-family:inherit; font-style:normal; font-weight:inherit; color:
 .cat-card__img--3d{ background:radial-gradient(120% 90% at 50% 30%, #1c1c1f, #0B0B0C 70%); }
 .bs-stage--card{ height:100%; }
 .cat-card:hover .cat-card__img--3d img{ transform:none; }
+
+/* ── design studio: one 3D viewer beside the service list ── */
+.dsn{ display:grid; grid-template-columns:minmax(0,1.1fr) minmax(0,1fr); gap:28px; align-items:start; }
+.dsn__aside{ position:sticky; top:92px; }
+.dsn__view{ position:relative; background:#fff; border-radius:var(--r-xl,24px); overflow:hidden; }
+.bs-stage--design{ height:clamp(420px,44vw,600px); }
+.dsn__name{ position:absolute; left:22px; top:20px; margin:0; font-weight:600; font-size:1rem; letter-spacing:-.02em; pointer-events:none; }
+.design-cat{ transition:border-color .2s ease; }
+.design-cat.is-open{ border-color:var(--ink); }
+.design-cat__thumb{ width:56px; height:56px; object-fit:contain; background:#F5F5F7; border-radius:12px; }
+.design-cat__num{ font:500 11px/1 var(--mono); color:var(--faint); letter-spacing:.04em; }
+.design-cat__head-text small{ color:var(--muted); font-weight:500; }
+.design-cat__inner{ min-height:0; overflow:hidden; }
+.design-cat__slot:empty{ display:none; }
+.design-cat__packages strong{ color:var(--ink); }
+@media (max-width:979px){
+  .dsn{ grid-template-columns:1fr; gap:0; }
+  .dsn__aside{ display:none; }
+  .design-cat__slot .dsn__view{ border-radius:0; border-top:1px solid var(--line); border-bottom:1px solid var(--line); }
+  .design-cat__slot .bs-stage--design{ height:min(78vw,380px); }
+  .design-cat__slot .dsn__name{ display:none; }
+}
+.dsn__view .bs-stage__hint{ right:18px; bottom:14px; }
