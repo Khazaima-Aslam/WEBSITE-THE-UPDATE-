@@ -1,8 +1,11 @@
 /* The Buildstruct — three-scenes.js
-   Interactive monochrome 3D for the homepage:
+   Interactive monochrome 3D (homepage, construction, about):
    1. #hero-stage  — a massing-model tower that assembles block by block.
                       Drag to rotate; it settles back into a slow turn.
    2. #mat-stage   — five construction materials on a dark turntable.
+   3. #plan-stage  — a floor plan whose walls rise into a house as you scroll.
+   4. #frame-stage — an RCC frame with a load path sweeping down it.
+   5. #mark-stage  — the logo mark, extruded, opening into an exploded view.
    White "architectural model" surfaces with black edges, one orange element.
    Renders only while on screen; static frame for reduced motion. */
 import * as THREE from "../vendor/three.module.min.js";
@@ -339,12 +342,209 @@ function materialsScene(stage, labels) {
   if (reduced) renderer.render(scene, camera);
 }
 
-if (webglOK()) {
-  const hero = document.getElementById("hero-stage");
-  if (hero) { try { heroScene(hero); } catch (e) { console.warn("Hero 3D unavailable", e); } }
-  const mat = document.getElementById("mat-stage");
-  if (mat) {
-    const labels = Array.from(document.querySelectorAll(".bs-mat-labels a"));
-    try { materialsScene(mat, labels); } catch (e) { console.warn("Materials 3D unavailable", e); }
+/* ─────────────── 3 · plan → building (scroll driven) ─────────────── */
+function planScene(stage) {
+  const renderer = makeRenderer(stage);
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(28, 1, 0.1, 200);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0xdcdce2, 1.7));
+  const sun = new THREE.DirectionalLight(0xffffff, 2.0);
+  sun.position.set(-8, 14, 9); sun.castShadow = true;
+  sun.shadow.mapSize.set(1024, 1024);
+  Object.assign(sun.shadow.camera, { left: -10, right: 10, top: 10, bottom: -10, near: 1, far: 40 });
+  sun.shadow.radius = 5; sun.shadow.bias = -0.0008;
+  scene.add(sun);
+
+  // drawing sheet with a faint grid
+  const sheet = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.ShadowMaterial({ opacity: 0.1 }));
+  sheet.rotation.x = -Math.PI / 2; sheet.receiveShadow = true; scene.add(sheet);
+  const grid = new THREE.GridHelper(14, 28, 0xcfcfd6, 0xe2e2e7);
+  grid.position.y = 0.002; grid.scale.z = 10 / 14; scene.add(grid);
+
+  // a simple two-bedroom plan, 10 × 7 m: [x1, z1, x2, z2]
+  const W = [
+    [-5, -3.5, 5, -3.5], [5, -3.5, 5, 3.5], [5, 3.5, 0.6, 3.5], [-0.6, 3.5, -5, 3.5], [-5, 3.5, -5, -3.5], // shell, door gap on the front
+    [-1, -3.5, -1, 0.2], [-1, 1.2, -1, 3.5],          // living | bedrooms
+    [-5, 0, -2.2, 0],                                  // bed 1 | bed 2
+    [2.2, -3.5, 2.2, -1.2], [2.2, -0.2, 2.2, 0.6],     // kitchen / bath
+    [2.2, 0.6, 5, 0.6],
+  ];
+  const H = 2.6, T = 0.18;
+  const planLines = [];
+  const wallMat = paper(0xf4f4f6), edge = 0x111111;
+  const walls = W.map(([x1, z1, x2, z2], i) => {
+    const len = Math.hypot(x2 - x1, z2 - z1);
+    const g = block(new THREE.BoxGeometry(len + T, H, T), wallMat, edge, 0.75);
+    g.position.set((x1 + x2) / 2, 0, (z1 + z2) / 2);
+    g.rotation.y = -Math.atan2(z2 - z1, x2 - x1);
+    g.userData.delay = i * 0.035;
+    scene.add(g);
+    planLines.push(new THREE.Vector3(x1, 0.01, z1), new THREE.Vector3(x2, 0.01, z2));
+    return g;
+  });
+  scene.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(planLines), edgeMat(0x111111, 0.9)));
+  // front door — the one orange element
+  const door = block(new THREE.BoxGeometry(1.1, 2.1, 0.08), paper(ORANGE, 0.5), 0x7a2400, 0.5);
+  door.position.set(0, 0, 3.5); scene.add(door);
+  // roof slab with a cantilever
+  const roof = block(new THREE.BoxGeometry(11.2, 0.22, 8.2), paper(0xe6e6ea), edge, 0.6);
+  roof.position.set(0.3, H + 0.11, 0.2); scene.add(roof);
+
+  let progress = reduced ? 1 : 0, target = progress;
+  const measure = () => {
+    if (reduced) return;
+    const r = stage.getBoundingClientRect(), vh = window.innerHeight || 800;
+    target = Math.max(0, Math.min(1, (vh - r.top) / (vh * 0.75) - 0.15));
+  };
+  window.addEventListener("scroll", measure, { passive: true });
+  measure();
+
+  const drag = dragRotate(renderer.domElement);
+  const ease = (t) => t * t * (3 - 2 * t);
+  const tick = (dt) => {
+    progress += (target - progress) * Math.min(1, dt * 4);
+    walls.forEach((g) => {
+      const k = ease(Math.max(0, Math.min(1, (progress - g.userData.delay) / 0.55)));
+      g.scale.y = Math.max(0.001, k);
+      g.position.y = (H * k) / 2;
+    });
+    const dk = ease(Math.max(0, Math.min(1, (progress - 0.45) / 0.3)));
+    door.scale.y = Math.max(0.001, dk); door.position.y = 1.05 * dk;
+    const rk = ease(Math.max(0, Math.min(1, (progress - 0.72) / 0.28)));
+    roof.visible = rk > 0.01;
+    roof.position.y = H + 0.11 + (1 - rk) * 3;
+    roof.children.forEach((c) => { c.material.transparent = true; c.material.opacity = (c.isLineSegments ? 0.6 : 1) * rk; });
+    // camera: top-down plan view tilting to a 3/4 view as the building rises
+    const tilt = 0.2 + progress * 0.75;
+    const yaw = 0.6 + drag.step(dt, 0.06);
+    const dist = camera.aspect < 1 ? 30 : 24;
+    camera.position.set(Math.sin(yaw) * dist * Math.sin(tilt), dist * Math.cos(tilt) + 2, Math.cos(yaw) * dist * Math.sin(tilt));
+    camera.lookAt(0, 0.8 * progress, 0);
+  };
+  const l = loop(stage, renderer, scene, camera, tick);
+  stage.classList.add("is-live");
+  l.start();
+}
+
+/* ─────────────── 4 · RCC frame with a load path sweep ─────────────── */
+function frameScene(stage) {
+  const renderer = makeRenderer(stage);
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0xd9d9de, 1.6));
+  const sun = new THREE.DirectionalLight(0xffffff, 2.0);
+  sun.position.set(6, 12, 8); scene.add(sun);
+
+  const model = new THREE.Group(); scene.add(model);
+  const white = new THREE.Color(0xf2f2f4), hot = new THREE.Color(ORANGE);
+  const members = [];
+  const add = (geo, x, y, z) => {
+    const mat = paper(0xf2f2f4, 0.7);
+    const g = block(geo, mat, 0x111111, 0.7);
+    g.position.set(x, y, z); model.add(g);
+    members.push({ mat, y });
+  };
+  const bays = 3, span = 1.6, storey = 1.05, floors = 4;
+  const o = (bays * span) / 2;
+  const colGeo = new THREE.BoxGeometry(0.14, storey, 0.14);
+  const beamX = new THREE.BoxGeometry(span, 0.12, 0.1), beamZ = new THREE.BoxGeometry(0.1, 0.12, span);
+  for (let f = 0; f < floors; f++) {
+    for (let i = 0; i <= bays; i++) for (let j = 0; j <= bays - 1; j++) {
+      add(colGeo, i * span - o, f * storey + storey / 2, j * span - (span * (bays - 1)) / 2);
+    }
+    const y = (f + 1) * storey;
+    for (let i = 0; i < bays; i++) for (let j = 0; j <= bays - 1; j++) add(beamX, i * span - o + span / 2, y, j * span - (span * (bays - 1)) / 2);
+    for (let i = 0; i <= bays; i++) for (let j = 0; j < bays - 1; j++) add(beamZ, i * span - o, y, j * span - (span * (bays - 1)) / 2 + span / 2);
+    const slab = new THREE.Mesh(new THREE.BoxGeometry(bays * span + 0.3, 0.04, (bays - 1) * span + 0.3),
+      new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.35, roughness: 1 }));
+    slab.position.set(0, y + 0.08, 0); model.add(slab);
   }
+  const footing = block(new THREE.BoxGeometry(bays * span + 0.8, 0.12, (bays - 1) * span + 0.8), paper(0xe4e4e8), 0x111111, 0.4);
+  footing.position.y = -0.06; model.add(footing);
+  model.position.y = -(floors * storey) / 2;
+
+  const drag = dragRotate(renderer.domElement);
+  const top = floors * storey;
+  const tick = (dt, now) => {
+    // a band of load travelling from roof to footing, then pausing
+    const cycle = (now % 5) / 3.2;
+    const front = top * (1 - cycle);
+    members.forEach((m) => {
+      const d = Math.abs(m.y - front);
+      const k = cycle <= 1 ? Math.max(0, 1 - d / 0.9) : 0;
+      m.mat.color.copy(white).lerp(hot, k * 0.9);
+    });
+    model.rotation.y = 0.6 + drag.step(dt, 0.15);
+    const dist = camera.aspect < 1 ? 19 : 15.5;
+    camera.position.set(dist * 0.62, dist * 0.42, dist * 0.78);
+    camera.lookAt(0, 0, 0);
+  };
+  const l = loop(stage, renderer, scene, camera, tick);
+  stage.classList.add("is-live");
+  l.start();
+}
+
+/* ─────────────── 5 · the mark, extruded ─────────────── */
+function markScene(stage) {
+  const renderer = makeRenderer(stage);
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
+  camera.position.set(0, 0.6, 12);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0xbfbfc6, 1.4));
+  const key = new THREE.DirectionalLight(0xffffff, 2.6); key.position.set(-4, 6, 8); scene.add(key);
+  const rim = new THREE.DirectionalLight(0xffffff, 2.0); rim.position.set(6, 2, -6); scene.add(rim);
+
+  // same geometry as assets/brand/mark.svg (64-unit grid), y flipped
+  const piece = (x0, yTop, w, h, r) => {
+    const s = new THREE.Shape(), top = -yTop, bot = -(yTop + h);
+    s.moveTo(x0, top);
+    if (r) {
+      s.lineTo(x0 + w - r, top); s.absarc(x0 + w - r, top - r, r, Math.PI / 2, 0, true);
+      s.lineTo(x0 + w, bot + r); s.absarc(x0 + w - r, bot + r, r, 0, -Math.PI / 2, true);
+    } else { s.lineTo(x0 + w, top); s.lineTo(x0 + w, bot); }
+    s.lineTo(x0, bot); s.closePath();
+    const geo = new THREE.ExtrudeGeometry(s, { depth: 9, bevelEnabled: true, bevelThickness: 0.5, bevelSize: 0.4, bevelSegments: 3, curveSegments: 24 });
+    geo.translate(-31, 32, -4.5); geo.scale(0.1, 0.1, 0.1);
+    return geo;
+  };
+  const mat = new THREE.MeshStandardMaterial({ color: 0x111113, roughness: 0.32, metalness: 0.1 });
+  const parts = [piece(16, 13, 8, 38, 0), piece(26, 13, 15, 17, 6), piece(26, 32, 20, 19, 7)].map((geo, i) => {
+    const m = new THREE.Mesh(geo, mat);
+    m.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo, 30), edgeMat(0x55555a, 0.5)));
+    scene.add(m);
+    m.userData.dir = [new THREE.Vector3(-0.9, 0, 0.6), new THREE.Vector3(0.5, 0.9, -0.4), new THREE.Vector3(0.7, -0.8, 0.5)][i];
+    return m;
+  });
+  const group = new THREE.Group(); parts.forEach((p) => group.add(p)); scene.add(group);
+
+  let hover = 0, hoverT = 0;
+  stage.addEventListener("pointerenter", () => { hoverT = 1; });
+  stage.addEventListener("pointerleave", () => { hoverT = 0; });
+  const drag = dragRotate(renderer.domElement);
+  const tick = (dt, now) => {
+    hover += (hoverT - hover) * Math.min(1, dt * 4);
+    const pulse = Math.pow(Math.max(0, Math.sin(now * 0.7)), 8);  // brief "exploded view" every few seconds
+    const k = Math.max(hover, pulse) * 0.9;
+    parts.forEach((p) => p.position.copy(p.userData.dir).multiplyScalar(k));
+    group.rotation.y = -0.5 + drag.step(dt, 0.35);
+    group.rotation.x = Math.sin(now * 0.5) * 0.08;
+    camera.position.z = camera.aspect < 1 ? 17 : 15;
+    camera.lookAt(0, 0, 0);
+  };
+  const l = loop(stage, renderer, scene, camera, tick);
+  stage.classList.add("is-live");
+  l.start();
+}
+
+if (webglOK()) {
+  const run = (id, fn, ...args) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    try { fn(el, ...args); } catch (e) { console.warn("3D unavailable: " + id, e); }
+  };
+  run("hero-stage", heroScene);
+  run("mat-stage", materialsScene, Array.from(document.querySelectorAll(".bs-mat-labels a")));
+  run("plan-stage", planScene);
+  run("frame-stage", frameScene);
+  run("mark-stage", markScene);
 }

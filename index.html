@@ -193,10 +193,22 @@
   </div>
 </section>
 
+<section class="sec" id="design-3d">
+  <div class="container bs-split">
+    <div class="bs-split__copy" data-reveal>
+      <p class="kicker"><span class="kn">03</span> Design studio</p>
+      <h2>From drawing<br />to building.</h2>
+      <p class="lead">Plans, structure and BOQ, prepared before the first brick.</p>
+      <a href="design.html" class="btn btn--brand btn--lg" style="margin-top:28px">Get design services</a>
+    </div>
+    <div class="bs-stage bs-stage--plan" id="plan-stage" aria-label="3D floor plan rising into a house as you scroll" role="img"><span class="bs-stage__hint">Scroll to build · drag to turn</span></div>
+  </div>
+</section>
+
 <section class="sec bs-dark" id="verified">
   <div class="container">
     <div class="sec-head" data-reveal>
-      <div><p class="kicker kicker--light"><span class="kn">03</span> Verified materials</p><h2>Rated daily.<br />Checked on site.</h2></div>
+      <div><p class="kicker kicker--light"><span class="kn">04</span> Verified materials</p><h2>Rated daily.<br />Checked on site.</h2></div>
       <p class="sec-head__note" style="color:var(--dark-mut)">Pick a material to browse it.</p>
     </div>
     <div class="bs-mat-stage" id="mat-stage" role="img" aria-label="3D models of cement bags, steel rebar, bricks, a pipe and tiles"></div>
@@ -210,16 +222,49 @@
   </div>
 </section>
 
-<section class="sec" id="projects">
+<section class="sec" id="showcase">
   <div class="container">
     <div class="sec-head" data-reveal>
-      <div><p class="kicker"><span class="kn">04</span> On site</p><h2>Real projects,<br />tracked stage by stage.</h2></div>
+      <div><p class="kicker"><span class="kn">05</span> On the platform</p><h2>Drawings, materials<br />and live sites.</h2></div>
       <a href="construction.html" class="link-arrow">Construction <svg class="ic"><use href="#i-arrow-r"/></svg></a>
     </div>
-    <div class="bs-mosaic" data-reveal-group>
-      <figure><img src="assets/img/crane-site.webp" alt="Construction site with a tower crane" loading="lazy" decoding="async" /><figcaption>Live site · Islamabad</figcaption></figure>
-      <figure><img src="assets/img/rebar-workers.webp" alt="Crew fixing reinforcement steel" loading="lazy" decoding="async" /><figcaption>Structure</figcaption></figure>
-      <figure><img src="assets/img/interior-facade.webp" alt="Finished modern interior" loading="lazy" decoding="async" /><figcaption>Finishing</figcaption></figure>
+    <div class="bs-show" data-reveal-group>
+      <a class="bs-tile bs-tile--lg" href="construction.html">
+        <div class="bs-slides" data-slides>
+          <img src="assets/img/live-residences.webp" alt="Completed modern residences" loading="lazy" decoding="async" />
+          <img src="assets/img/crane-site.webp" alt="Live construction site with a tower crane" loading="lazy" decoding="async" />
+        </div>
+        <div class="bs-tile__cap"><strong>Live project sites</strong><span>Engineer-supervised works, tracked stage by stage.</span></div>
+      </a>
+      <a class="bs-tile" href="design.html">
+        <img src="assets/img/drawing-plans.webp" alt="Architectural and structural drawing set" loading="lazy" decoding="async" />
+        <div class="bs-tile__cap"><strong>Architectural &amp; structural drawings</strong><span>CDA-standard sets, field-verified.</span></div>
+      </a>
+      <a class="bs-tile bs-tile--paper" href="project.html">
+        <div class="bs-slides" data-slides>
+          <img src="assets/img/boq-carousel-hd-1.svg" alt="Bill of quantities sheet" loading="lazy" decoding="async" />
+          <img src="assets/img/boq-carousel-hd-2.svg" alt="" loading="lazy" decoding="async" />
+          <img src="assets/img/boq-carousel-hd-3.svg" alt="" loading="lazy" decoding="async" />
+          <img src="assets/img/boq-carousel-hd-4.svg" alt="" loading="lazy" decoding="async" />
+        </div>
+        <div class="bs-tile__cap"><strong>BOQ &amp; cost estimation</strong><span>Itemised, priced against daily rates.</span></div>
+      </a>
+      <a class="bs-tile" href="materials.html">
+        <img src="assets/img/steel-rebar.webp" alt="Bundles of steel rebar" loading="lazy" decoding="async" />
+        <div class="bs-tile__cap"><strong>Verified materials</strong><span>Cement, steel, tiles and more from screened suppliers.</span></div>
+      </a>
+      <a class="bs-tile" href="design.html">
+        <img src="assets/img/interior-facade.webp" alt="Modern facade design preview" loading="lazy" decoding="async" />
+        <div class="bs-tile__cap"><strong>Design previews</strong><span>Interior, exterior and 3D before you build.</span></div>
+      </a>
+      <a class="bs-tile" href="construction.html">
+        <div class="bs-slides" data-slides>
+          <img src="assets/img/structural-carousel-1.webp" alt="Structural analysis of a building frame" loading="lazy" decoding="async" />
+          <img src="assets/img/structural-carousel-2.webp" alt="" loading="lazy" decoding="async" />
+          <img src="assets/img/rebar-workers.webp" alt="" loading="lazy" decoding="async" />
+        </div>
+        <div class="bs-tile__cap"><strong>Structural works</strong><span>RCC and steel crews, checked against drawings.</span></div>
+      </a>
     </div>
   </div>
 </section>
@@ -392,7 +437,8 @@
 <script src="assets/js/data.js?v=21"></script>
 <script src="assets/js/store.js?v=30"></script>
 <script src="assets/js/public-catalogue.js?v=3"></script>
-<script type="module" src="assets/js/three-scenes.js?v=1"></script>
+<script type="module" src="assets/js/three-scenes.js?v=2"></script>
+<script src="assets/js/showcase.js?v=1" defer></script>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",

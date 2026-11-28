@@ -293,3 +293,42 @@ h1 em,h2 em{ font-family:inherit; font-style:normal; font-weight:inherit; color:
 /* shared WhatsApp band on inner pages */
 .cta__video{ filter:grayscale(1); }
 .cta h2{ letter-spacing:-.04em; }
+
+/* ═══ showcase grid (home) ═════════════════════════════ */
+.bs-show{ display:grid; grid-template-columns:repeat(3,1fr); grid-auto-rows:230px; gap:16px; }
+.bs-tile{ position:relative; display:block; overflow:hidden; border-radius:var(--r-lg); background:var(--concrete); isolation:isolate; color:#fff; }
+.bs-tile--lg{ grid-column:span 2; grid-row:span 2; }
+.bs-tile > img,.bs-slides img{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; transition:transform .9s var(--ease); }
+.bs-tile:hover > img,.bs-tile:hover .bs-slides img.is-on{ transform:scale(1.035); }
+.bs-slides{ position:absolute; inset:0; }
+.bs-slides img{ opacity:0; transition:opacity .9s ease, transform .9s var(--ease); }
+.bs-slides img.is-on{ opacity:1; }
+.bs-tile--paper{ background:#fff; }
+.bs-tile--paper .bs-slides img{ object-fit:cover; object-position:top center; }
+.bs-tile::after{ content:""; position:absolute; inset:0; z-index:1; background:linear-gradient(180deg,rgba(0,0,0,0) 45%,rgba(0,0,0,.66)); pointer-events:none; }
+.bs-tile__cap{ position:absolute; left:20px; right:20px; bottom:18px; z-index:2; }
+.bs-tile__cap strong{ display:block; font-size:1.05rem; font-weight:600; letter-spacing:-.02em; }
+.bs-tile--lg .bs-tile__cap strong{ font-size:1.5rem; }
+.bs-tile__cap span{ display:block; margin-top:4px; font-size:.84rem; color:rgba(255,255,255,.8); }
+
+/* ═══ split section with a 3D stage ════════════════════ */
+.bs-split{ display:grid; grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr); gap:32px; align-items:center; }
+.bs-split h2{ margin:0; }
+.bs-split .lead{ margin:20px 0 0; max-width:30ch; }
+.bs-stage--plan{ height:clamp(380px,46vw,560px); }
+.bs-stage--frame{ height:clamp(260px,28vw,360px); flex:1; max-width:560px; }
+.bs-stage--mark{ height:clamp(340px,40vw,520px); }
+.bs-stage--mark .bs-stage__hint,.bs-stage--frame .bs-stage__hint{ right:auto; left:0; }
+#construction .sec-head{ align-items:center; }
+
+@media (max-width:860px){
+  .bs-show{ grid-template-columns:1fr 1fr; grid-auto-rows:200px; }
+  .bs-tile--lg{ grid-column:span 2; grid-row:span 1; height:auto; }
+  .bs-split{ grid-template-columns:1fr; }
+  .bs-stage--plan{ height:min(90vw,440px); }
+  .bs-stage--frame{ width:100%; max-width:none; }
+}
+@media (max-width:560px){
+  .bs-show{ grid-template-columns:1fr; grid-auto-rows:220px; }
+  .bs-tile--lg{ grid-column:auto; }
+}

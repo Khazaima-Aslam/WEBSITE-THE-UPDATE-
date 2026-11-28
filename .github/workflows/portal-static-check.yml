@@ -35,6 +35,7 @@ jobs:
           node --check assets/js/customer-payments.js
           node --check assets/js/admin-payments.js
           node --check assets/js/three-scenes.js
+          node --check assets/js/showcase.js
 
       - name: Required production assets
         shell: bash
@@ -98,6 +99,7 @@ jobs:
             test -s "$file" || { echo "Missing or empty: $file"; exit 1; }
           done
           node --check assets/js/three-scenes.js
+          node --check assets/js/showcase.js
           for page in index about construction contact daily-updates design materials project suppliers; do
             grep -q 'assets/css/buildstruct.css' "$page.html" || { echo "$page.html misses buildstruct.css"; exit 1; }
             grep -q 'THE BUILDSTRUCT' "$page.html" || { echo "$page.html misses the wordmark"; exit 1; }
