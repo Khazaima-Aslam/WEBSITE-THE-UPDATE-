@@ -299,7 +299,7 @@ h1 em,h2 em{ font-family:inherit; font-style:normal; font-weight:inherit; color:
 .bs-tile{ position:relative; display:block; overflow:hidden; border-radius:var(--r-lg); background:var(--concrete); isolation:isolate; color:#fff; }
 .bs-tile--lg{ grid-column:span 2; grid-row:span 2; }
 .bs-tile > img,.bs-slides img{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; transition:transform .9s var(--ease); }
-.bs-tile:hover > img,.bs-tile:hover .bs-slides img.is-on{ transform:scale(1.035); }
+.bs-tile:hover > img:not(.bs-tile__drift){ transform:scale(1.035); }
 .bs-slides{ position:absolute; inset:0; }
 .bs-slides img{ opacity:0; transition:opacity .9s ease, transform .9s var(--ease); }
 .bs-slides img.is-on{ opacity:1; }
@@ -331,4 +331,22 @@ h1 em,h2 em{ font-family:inherit; font-style:normal; font-weight:inherit; color:
 @media (max-width:560px){
   .bs-show{ grid-template-columns:1fr; grid-auto-rows:220px; }
   .bs-tile--lg{ grid-column:auto; }
+}
+
+/* showcase carousels, as on the previous site:
+   BOQ sheets scroll upward as they fade in; structural images fade with a slow zoom;
+   the residences strip drifts gently */
+.bs-slides--scroll{ background:#fff; overflow:hidden; }
+.bs-slides--scroll img{ height:auto; object-fit:contain; transform:translateY(0) scale(1.02); transform-origin:top center;
+  transition:opacity .55s ease; }
+.bs-slides--scroll img.is-on{ transform:translateY(-42%) scale(1.04); transition:opacity .65s ease, transform 4.4s linear; }
+.bs-slides--zoom img{ transform:scale(1.02); transition:opacity .7s ease, transform 4.5s ease; }
+.bs-slides--zoom img.is-on{ transform:scale(1.05); }
+.bs-slides img.is-reset{ transition:none !important; transform:translateY(0) scale(1.02) !important; }
+.bs-tile__drift{ animation:bsDrift 14s ease-in-out infinite alternate; }
+.bs-tile:hover .bs-tile__drift{ animation-play-state:paused; }
+@keyframes bsDrift{ from{ transform:scale(1.02) translateX(0); } to{ transform:scale(1.08) translateX(-1.5%); } }
+@media (prefers-reduced-motion:reduce){
+  .bs-tile__drift{ animation:none; }
+  .bs-slides--scroll img.is-on{ transform:translateY(-8%) scale(1.02); transition:none; }
 }

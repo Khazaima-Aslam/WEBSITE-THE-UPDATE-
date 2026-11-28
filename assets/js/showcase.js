@@ -12,14 +12,19 @@
     var i = 0, timer = null, visible = false, hovering = false;
     slides[0].classList.add("is-on");
     if (reduced || slides.length < 2) return;
+    var every = parseInt(set.getAttribute("data-slides"), 10) || (3600 + n * 700);
     function next() {
-      slides[i].classList.remove("is-on");
+      var prev = slides[i];
       i = (i + 1) % slides.length;
-      slides[i].classList.add("is-on");
+      var cur = slides[i];
+      // restart the slide's motion from its starting position
+      cur.classList.add("is-reset"); void cur.offsetHeight; cur.classList.remove("is-reset");
+      prev.classList.remove("is-on");
+      cur.classList.add("is-on");
     }
     function sync() {
       var run = visible && !hovering && !document.hidden;
-      if (run && !timer) timer = setInterval(next, 3600 + n * 700);
+      if (run && !timer) timer = setInterval(next, every);
       if (!run && timer) { clearInterval(timer); timer = null; }
     }
     var tile = set.closest(".bs-tile") || set;
