@@ -72,7 +72,7 @@
       ["Open tenders",state.tenders.length,"Available now"],
       ["Currently leading",leading,"Anonymous best-price benchmark"],
       ["Bid revisions",state.bids.length,"All revisions retained"],
-      ["Awards",awarded,"Successful CKA awards"]
+      ["Awards",awarded,"Successful awards"]
     ].map(([a,b,c]) => `<article class="portal__kpi"><span>${esc(a)}</span><strong>${esc(b)}</strong><small>${esc(c)}</small></article>`).join("");
 
     $("#supplier-tender-count").textContent = state.tenders.length ? `(${state.tenders.length})` : "";
@@ -174,12 +174,12 @@
         taxIncluded:form.tax_included.checked,
         terms:form.terms.value.trim()
       });
-      toast("Bid revision submitted to CKA."); closeDrawer(); await load();
+      toast("Bid revision submitted."); closeDrawer(); await load();
     } catch(err){console.error("CKA SUPPLIER BID FAILED",err);toast(err.message || "Bid submission failed.",true);button.disabled=false;}
   }
 
   async function withdrawBid(id) {
-    if (!global.confirm("Withdraw this bid revision? Previous revisions remain in audit history, but CKA will treat the withdrawn revision as inactive.")) return;
+    if (!global.confirm("Withdraw this bid revision? Previous revisions remain in audit history, but The Buildstruct will treat the withdrawn revision as inactive.")) return;
     try { await api.supplier.withdrawBid(id); toast("Bid revision withdrawn."); closeDrawer(); await load(); }
     catch(err){toast(err.message || "Could not withdraw bid.",true);}
   }

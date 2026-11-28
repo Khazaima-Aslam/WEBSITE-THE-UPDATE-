@@ -4,13 +4,14 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex, nofollow">
-  <title>CKA BuildStruct — Admin Login</title>
+  <title>The Buildstruct · Admin Login</title>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="assets/js/data.js?v=20"></script>
   <script src="assets/js/store.js?v=25"></script>
 
   <style>
+    @font-face { font-family: "Geist"; src: url("assets/fonts/Geist-Variable.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
     * { box-sizing: border-box; }
     body {
       margin: 0;
@@ -18,20 +19,21 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      background: #111315;
+      background: #0B0B0C;
       color: #fff;
-      font-family: Arial, sans-serif;
+      font-family: Geist, -apple-system, Arial, sans-serif;
     }
     .login-box {
       width: min(380px, calc(100vw - 32px));
       padding: 40px;
-      background: #1b1e21;
+      background: #161618;
       border: 1px solid #333;
-      border-radius: 14px;
+      border-radius: 22px;
       box-shadow: 0 20px 60px rgba(0,0,0,.45);
     }
     .logo { text-align: center; margin-bottom: 30px; }
-    .logo h1 { margin: 0; font-size: 26px; letter-spacing: 1px; }
+    .logo img { width: 44px; height: 44px; border-radius: 11px; margin: 0 auto 16px; display: block; }
+    .logo h1 { margin: 0; font-size: 15px; font-weight: 600; letter-spacing: .2em; }
     .logo p { margin-top: 8px; color: #aaa; font-size: 13px; }
     label { display: block; margin-bottom: 7px; font-size: 13px; color: #ccc; }
     input {
@@ -39,23 +41,23 @@
       padding: 13px;
       margin-bottom: 18px;
       border: 1px solid #444;
-      border-radius: 8px;
+      border-radius: 12px;
       background: #111315;
       color: #fff;
       outline: none;
     }
-    input:focus { border-color: #c9a45c; }
+    input:focus { border-color: #fff; }
     button {
       width: 100%;
       padding: 13px;
       border: 0;
-      border-radius: 8px;
-      background: #c9a45c;
+      border-radius: 12px;
+      background: #fff;
       color: #111;
       font-weight: 700;
       cursor: pointer;
     }
-    button:hover { background: #d8b66e; }
+    button:hover { background: #e5e5ea; }
     button:disabled { opacity: .6; cursor: not-allowed; }
     #message { margin-top: 16px; text-align: center; font-size: 13px; min-height: 18px; }
     .back { margin-top: 20px; text-align: center; }
@@ -65,7 +67,8 @@
 <body>
   <div class="login-box">
     <div class="logo">
-      <h1>CKA BuildStruct</h1>
+      <img src="assets/brand/mark-inverse.svg" alt="" />
+      <h1>THE BUILDSTRUCT</h1>
       <p>Operations &amp; Administration Login</p>
     </div>
 

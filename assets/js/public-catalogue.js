@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════
-   CKA BuildStruct — public-catalogue.js
+   The Buildstruct — public-catalogue.js
 
    Production bootstrap for the materials marketplace.
    - Loads v_catalogue before the existing app starts.
@@ -185,7 +185,7 @@
         console.error("CKA QUOTE SUBMIT FAILED:", err);
         button.disabled = false;
         button.innerHTML = originalHtml;
-        showCheckoutError(err && err.message ? err.message : "Could not submit the quotation request. Please try again or contact CKA on WhatsApp.");
+        showCheckoutError(err && err.message ? err.message : "Could not submit the quotation request. Please try again or message us on WhatsApp.");
       } finally {
         submitting = false;
         allowExistingSuccessHandler = false;
@@ -204,7 +204,7 @@
 
   function startApplication(client) {
     const script = document.createElement("script");
-    script.src = "assets/js/app.js?v=27";
+    script.src = "assets/js/app.js?v=28";
     script.defer = false;
     script.onerror = function () { console.error("CKA PUBLIC: app.js failed to load"); };
     script.onload = function () {
@@ -222,10 +222,13 @@
         throw new Error("Supabase store or seed catalogue is unavailable");
       }
 
-      const { data, error } = await client
-        .from("v_catalogue")
-        .select("*")
-        .order("display_order", { ascending: true });
+      // never hold the page's menu, basket and forms hostage to a slow network
+      const timeout = new Promise((_, reject) =>
+        setTimeout(() => reject(new Error("Live catalogue timed out")), 4000));
+      const { data, error } = await Promise.race([
+        client.from("v_catalogue").select("*").order("display_order", { ascending: true }),
+        timeout
+      ]);
 
       if (error) throw error;
       if (!Array.isArray(data) || data.length < MIN_EXPECTED_PRODUCTS) {

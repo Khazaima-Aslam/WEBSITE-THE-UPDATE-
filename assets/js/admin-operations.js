@@ -680,7 +680,7 @@
         return;
       }
 
-      $("#ops-user-name").textContent = state.profile.full_name || state.profile.email || "CKA Operations";
+      $("#ops-user-name").textContent = state.profile.full_name || state.profile.email || "Operations";
       $("#ops-user-role").textContent = `${state.profile.role === "admin" ? "Administrator" : "Staff"} · live production access`;
       installEvents();
       document.body.style.visibility = "visible";

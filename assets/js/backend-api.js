@@ -11,7 +11,7 @@
 
   function supabaseClient() {
     const client = global.CKAStore && global.CKAStore.supabase;
-    if (!client) throw new Error("CKA backend is unavailable. Load store.js before backend-api.js.");
+    if (!client) throw new Error("Backend is unavailable. Load store.js before backend-api.js.");
     return client;
   }
 
