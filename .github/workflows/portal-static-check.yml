@@ -86,9 +86,9 @@ jobs:
           grep -q 'admin-payments.js' assets/js/admin-bidding.js
           grep -q 'material-card-links.js' assets/js/public-catalogue.js
           grep -q 'assets/js/product-detail.js' product.html
-          grep -q 'admin-runtime.js?v=2' admin.html
+          grep -q 'admin-runtime.js?v=3' admin.html
           grep -q 'admin-catalogue-pro.css' admin.html
-          grep -q 'admin-catalogue-pro.js?v=1' assets/js/admin-runtime.js
+          grep -q 'admin-catalogue-pro.js?v=2' assets/js/admin-runtime.js
 
       - name: Brand system and homepage
         shell: bash

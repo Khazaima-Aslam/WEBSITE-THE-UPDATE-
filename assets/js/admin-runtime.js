@@ -104,7 +104,7 @@
       };
       document.body.style.visibility = "visible";
       const script = document.createElement("script");
-      script.src = "assets/js/admin-catalogue-pro.js?v=1";
+      script.src = "assets/js/admin-catalogue-pro.js?v=2";
       script.onerror = () => global.alert("Catalogue admin script failed to load.");
       document.body.appendChild(script);
     } catch (err) {

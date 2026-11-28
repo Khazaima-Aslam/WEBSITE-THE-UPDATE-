@@ -132,10 +132,51 @@
     return `<ul class="ops__queue-list">${items.slice(0, 5).map(renderItem).join("")}</ul>`;
   }
 
-  function setView(view) {
+  const VIEWS = ["overview", "quotes", "projects", "inquiries", "applications", "suppliers", "notifications", "system"];
+  function setView(view, opts) {
+    if (!VIEWS.includes(view)) view = "overview";
     $$(".adm__navlink[data-view]").forEach((btn) => btn.classList.toggle("is-active", btn.dataset.view === view));
     $$(".adm__view").forEach((section) => section.classList.toggle("is-active", section.dataset.view === view));
+    const link = $(`.adm__navlink[data-view="${view}"]`);
+    if ($("#ops-crumb") && link) $("#ops-crumb").textContent = link.childNodes[1] ? link.childNodes[1].textContent.trim() : view;
+    if (!(opts && opts.keepHash) && global.location.hash !== "#" + view) global.history.replaceState(null, "", view === "overview" ? global.location.pathname + global.location.search : "#" + view);
     global.scrollTo(0, 0);
+  }
+
+  /* one-click status filters: chips mirror the hidden <select> */
+  function renderChips(selectId, counts) {
+    const box = $(`[data-chips-for="${selectId}"]`); const select = $("#" + selectId);
+    if (!box || !select) return;
+    box.innerHTML = Array.from(select.options).map((o) => {
+      const n = o.value === "" ? counts.__all : (counts[o.value] || 0);
+      const label = o.value === "" ? "All" : o.textContent.replace(/_/g, " ");
+      return `<button type="button" class="ops__chip ${select.value === o.value ? "is-on" : ""}" data-chip="${esc(o.value)}" ${n === 0 && o.value !== "" && select.value !== o.value ? "data-zero" : ""}>${esc(label)}<b>${n}</b></button>`;
+    }).join("");
+  }
+  function countBy(list, fn) {
+    const out = { __all: list.length };
+    list.forEach((row) => { [].concat(fn(row)).forEach((k) => { out[k] = (out[k] || 0) + 1; }); });
+    return out;
+  }
+  const ago = (value) => {
+    if (!value) return "";
+    const m = Math.round((Date.now() - new Date(value).getTime()) / 60000);
+    if (m < 1) return "just now"; if (m < 60) return `${m} min ago`;
+    const h = Math.round(m / 60); if (h < 24) return `${h} h ago`;
+    const d = Math.round(h / 24); return d < 30 ? `${d} d ago` : fmtDate(value);
+  };
+  const digits = (v) => String(v || "").replace(/[^0-9+]/g, "");
+  const waNumber = (v) => { let d = digits(v).replace(/^\+/, ""); if (d.startsWith("00")) d = d.slice(2); if (d.startsWith("0")) d = "92" + d.slice(1); return d; };
+  function contactActions(phone, email, subject) {
+    const out = [];
+    if (phone) out.push(`<a class="ops__act" href="tel:${esc(digits(phone))}"><svg class="ic"><use href="#i-phone"/></svg>Call</a>`, `<a class="ops__act" href="https://wa.me/${esc(waNumber(phone))}" target="_blank" rel="noopener"><svg class="ic"><use href="#i-chat"/></svg>WhatsApp</a>`);
+    if (email) out.push(`<a class="ops__act" href="mailto:${esc(email)}${subject ? `?subject=${encodeURIComponent(subject)}` : ""}"><svg class="ic"><use href="#i-mail"/></svg>Email</a>`);
+    return out.length ? `<div class="ops__acts">${out.join("")}</div>` : "";
+  }
+  function quickMoves(current, map, kind) {
+    const next = (map[current] || []).filter((s) => !["cancelled", "archived"].includes(s));
+    if (!next.length) return "";
+    return `<div class="ops__moves"><span>Move to</span>${next.map((s) => `<button type="button" class="ops__move" data-quick-move="${esc(kind)}" data-status="${esc(s)}">${esc(s.replace(/_/g, " "))}<svg class="ic"><use href="#i-arrow-r"/></svg></button>`).join("")}</div>`;
   }
 
   async function loadPeople(limit) {
@@ -160,7 +201,7 @@
     const opts = options || {};
     const refresh = $("#ops-refresh");
     if (refresh) refresh.disabled = true;
-    $("#ops-sync").textContent = "Syncing live data…";
+    $("#ops-sync").innerHTML = "<i></i>Syncing…";
 
     const [summary, health, quotes, projects, inquiries, applications, suppliers, notifications, outboxSummary, outbox, audit, people] = await Promise.all([
       safe("Dashboard summary", api.staff.summary(), {}),
@@ -180,9 +221,10 @@
     Object.assign(state, { summary, health, quotes, projects, inquiries, applications, suppliers, notifications, outboxSummary, outbox, audit, people });
     state.staff = people.filter((p) => ["admin", "staff"].includes(p.role));
 
+    state.syncedAt = Date.now();
     renderAll();
     const now = new Date();
-    $("#ops-sync").textContent = `Synced ${now.toLocaleTimeString("en-PK", { hour: "2-digit", minute: "2-digit" })}`;
+    $("#ops-sync").innerHTML = `<i class="is-live"></i>Live · ${esc(now.toLocaleTimeString("en-PK", { hour: "2-digit", minute: "2-digit" }))}`;
     if (refresh) refresh.disabled = false;
     if (!opts.silent) toast("Operations data refreshed.");
   }
@@ -215,29 +257,56 @@
   function renderOverview() {
     const s = state.summary || {};
     const h = state.health || {};
-    const outboxProblems = Number(h.outbox_failed || 0) + Number(h.outbox_pending || 0);
+    const openQ = state.quotes.filter((q) => !["delivered", "cancelled"].includes(q.status));
+    const hotQ = state.quotes.filter((q) => q.status === "submitted");
+    const openP = state.projects.filter((p) => !["completed", "archived"].includes(p.status));
+    const hotP = state.projects.filter((p) => p.status === "received");
+    const openI = state.inquiries.filter((i) => !i.is_handled);
+    const openA = state.applications.filter((a) => ["received", "under_review"].includes(a.status));
+    const hotA = state.applications.filter((a) => a.status === "received");
+
+    const hour = new Date().getHours();
+    const first = String(state.profile?.full_name || "").split(" ")[0];
+    $("#ops-greeting").textContent = `${hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening"}${first ? `, ${first}` : ""}.`;
+    $("#ops-date").textContent = new Intl.DateTimeFormat("en-PK", { weekday: "long", day: "numeric", month: "long" }).format(new Date());
+    const need = hotQ.length + hotP.length + openI.length + hotA.length;
+    $("#ops-today").innerHTML = need
+      ? `<b>${need}</b> thing${need === 1 ? "" : "s"} need${need === 1 ? "s" : ""} you today. Orange floors are new.`
+      : "Nothing is waiting. Every queue is clear.";
+
+    const queues = [
+      { key: "quotes", label: "Quotations", total: openQ.length, hot: hotQ.length },
+      { key: "projects", label: "Projects", total: openP.length, hot: hotP.length },
+      { key: "inquiries", label: "Inquiries", total: openI.length, hot: openI.length },
+      { key: "applications", label: "Suppliers", total: openA.length, hot: hotA.length }
+    ];
+    const stage = $("#ops-stage");
+    if (stage) { stage.dataset.queues = JSON.stringify(queues); global.dispatchEvent(new CustomEvent("ops:queues", { detail: queues })); }
+    $("#ops-legend").innerHTML = queues.map((q) => `<button type="button" data-open-view="${q.key}"><strong>${q.total}</strong><span>${esc(q.label)}</span>${q.hot ? `<em>${q.hot} new</em>` : ""}</button>`).join("");
+
+    const outboxProblems = Number(h.outbox_failed || 0);
     $("#ops-kpis").innerHTML = [
-      kpi("Quotations needing action", Number(s.quotes_submitted || 0) + Number(s.quotes_bidding || 0), `${s.quotes_submitted || 0} submitted · ${s.quotes_bidding || 0} bidding`, "i-file", Number(s.quotes_submitted || 0) ? "alert" : ""),
-      kpi("Open projects", s.projects_open || 0, "Excludes completed and archived", "i-briefcase"),
-      kpi("Open inquiries", s.inquiries_open || 0, "Customer follow-up queue", "i-inbox", Number(s.inquiries_open || 0) ? "alert" : ""),
-      kpi("Supplier applications", s.supplier_applications_open || 0, `${s.suppliers_verified || 0} suppliers verified`, "i-users"),
-      kpi("Active catalogue", s.products_active || 0, "Publicly active products", "i-box", "good"),
-      kpi("Verified suppliers", s.suppliers_verified || 0, `${state.suppliers.length} supplier records`, "i-truck", "good"),
-      kpi("Newsletter audience", s.newsletter_active || 0, "Active subscribers", "i-bell"),
-      kpi("Delivery outbox", outboxProblems, `${h.outbox_failed || 0} failed · ${h.outbox_pending || 0} pending`, "i-activity", Number(h.outbox_failed || 0) ? "alert" : "")
+      kpi("Active products", s.products_active || 0, "Live in the catalogue", "i-box"),
+      kpi("Verified suppliers", s.suppliers_verified || 0, `${state.suppliers.length} in the registry`, "i-truck"),
+      kpi("Newsletter", s.newsletter_active || 0, "Active subscribers", "i-bell"),
+      kpi("Email outbox", outboxProblems ? `${outboxProblems} failed` : (h.outbox_pending || 0), outboxProblems ? "Check System & audit" : `${h.outbox_pending || 0} waiting to send`, "i-activity", outboxProblems ? "alert" : "")
     ].join("");
 
-    const quoteQueue = state.quotes.filter((q) => !["delivered", "cancelled"].includes(q.status));
-    $("#overview-quotes").innerHTML = queueList(quoteQueue, (q) => `<li><button data-open-quote="${esc(q.id)}"><strong>${esc(q.reference)}</strong><small>${esc(q.contact_name || "Customer")} · ${esc(q.delivery_city || "No city")}</small></button>${statusChip(q.status)}</li>`, "No active quotations yet.");
+    const inbox = [
+      ...hotQ.map((q) => ({ at: q.submitted_at, open: `data-open-quote="${esc(q.id)}"`, title: `${q.reference} · ${q.contact_name || "Customer"}`, sub: `New quotation · ${pkr(q.subtotal)} · ${q.delivery_city || "No city"}`, tag: "Quote" })),
+      ...hotP.map((p) => ({ at: p.created_at, open: `data-open-project="${esc(p.id)}"`, title: `${p.reference} · ${p.project_name || p.project_type || "Project"}`, sub: `New project · ${p.client_name || "Client"} · ${p.location || "No location"}`, tag: "Project" })),
+      ...openI.map((i) => ({ at: i.created_at, open: `data-open-inquiry="${esc(i.id)}"`, title: `${i.name || "Inquiry"} · ${i.subject || "General inquiry"}`, sub: (i.message || "").slice(0, 80), tag: "Inquiry" })),
+      ...hotA.map((a) => ({ at: a.submitted_at, open: `data-open-application="${esc(a.id)}"`, title: `${a.business_name}`, sub: `Supplier application · ${a.category || ""} · ${a.city || ""}`, tag: "Supplier" }))
+    ].sort((x, y) => new Date(x.at || 0) - new Date(y.at || 0));
+    $("#ops-inbox-count").textContent = inbox.length ? `${inbox.length} open` : "";
+    $("#ops-inbox").innerHTML = inbox.length
+      ? `<ul class="ops__queue-list">${inbox.slice(0, 8).map((x) => `<li><button ${x.open}><span class="ops__tag">${esc(x.tag)}</span><span class="ops__qtext"><strong>${esc(x.title)}</strong><small>${esc(x.sub)}</small></span></button><time>${esc(ago(x.at))}</time></li>`).join("")}</ul>`
+      : '<div class="ops__clear"><b>All clear.</b><span>New quotations, projects, inquiries and applications appear here the moment they arrive.</span></div>';
 
-    const projectQueue = state.projects.filter((p) => !["completed", "archived"].includes(p.status));
-    $("#overview-projects").innerHTML = queueList(projectQueue, (p) => `<li><button data-open-project="${esc(p.id)}"><strong>${esc(p.reference)} · ${esc(p.project_name || p.project_type || "Project")}</strong><small>${esc(p.client_name || "Client")} · ${esc(p.progress_pct || 0)}% complete</small></button>${statusChip(p.status)}</li>`, "No active projects yet.");
-
-    const inquiryQueue = state.inquiries.filter((i) => !i.is_handled);
-    $("#overview-inquiries").innerHTML = queueList(inquiryQueue, (i) => `<li><button data-open-view="inquiries"><strong>${esc(i.name || "Inquiry")}</strong><small>${esc(i.subject || "General inquiry")} · ${fmtDate(i.created_at)}</small></button>${statusChip("received")}</li>`, "No unresolved inquiries.");
-
-    const appQueue = state.applications.filter((a) => ["received", "under_review"].includes(a.status));
-    $("#overview-applications").innerHTML = queueList(appQueue, (a) => `<li><button data-open-application="${esc(a.id)}"><strong>${esc(a.business_name)}</strong><small>${esc(a.city)} · ${esc(a.category)}</small></button>${statusChip(a.status)}</li>`, "No supplier applications waiting.");
+    const acts = state.audit.slice(0, 6);
+    $("#ops-activity").innerHTML = acts.length
+      ? `<ul class="ops__queue-list ops__feed">${acts.map((row) => `<li><span class="ops__qtext"><strong>${esc(personName(row.actor_id))} ${esc(String(row.action || "changed").toLowerCase())} ${esc(String(row.entity_type || "a record").replace(/_/g, " ").replace(/s$/, ""))}</strong><small><code>${esc(shortId(row.entity_id))}</code></small></span><time>${esc(ago(row.created_at))}</time></li>`).join("")}</ul>`
+      : '<p class="ops__empty-mini">No staff activity yet.</p>';
 
     $("#overview-health").innerHTML = [
       ["Outbox pending", h.outbox_pending || 0],
@@ -256,6 +325,7 @@
       if (!q) return true;
       return [row.reference, row.contact_name, row.contact_phone, row.contact_email, row.delivery_city].join(" ").toLowerCase().includes(q);
     });
+    renderChips("quote-status", countBy(state.quotes, (r) => r.status));
     $("#quote-empty").hidden = list.length > 0;
     $("#quote-rows").innerHTML = list.map((row) => `<tr data-open="quote" data-id="${esc(row.id)}">
       <td class="ops__cell-main"><strong>${esc(row.reference)}</strong><small>${fmtDate(row.submitted_at)}</small></td>
@@ -276,6 +346,7 @@
       if (!q) return true;
       return [row.reference, row.client_name, row.company, row.project_name, row.project_type, row.location].join(" ").toLowerCase().includes(q);
     });
+    renderChips("project-status", countBy(state.projects, (r) => r.status));
     $("#project-empty").hidden = list.length > 0;
     $("#project-rows").innerHTML = list.map((row) => `<tr data-open="project" data-id="${esc(row.id)}">
       <td class="ops__cell-main"><strong>${esc(row.reference)}</strong><small>${fmtDate(row.created_at)}</small></td>
@@ -297,13 +368,14 @@
       if (!q) return true;
       return [row.name, row.email, row.phone, row.subject, row.message].join(" ").toLowerCase().includes(q);
     });
+    renderChips("inquiry-status", countBy(state.inquiries, (r) => r.is_handled ? "handled" : "open"));
     $("#inquiry-empty").hidden = list.length > 0;
-    $("#inquiry-rows").innerHTML = list.map((row) => `<tr>
+    $("#inquiry-rows").innerHTML = list.map((row) => `<tr data-open="inquiry" data-id="${esc(row.id)}">
       <td class="ops__cell-main"><strong>${esc(row.name || "—")}</strong><small>${esc(row.email || row.phone || "No contact")}</small></td>
       <td class="ops__cell-main"><strong>${esc(row.subject || "General inquiry")}</strong><small>${esc((row.message || "").slice(0, 90))}</small></td>
       <td>${esc(row.source || "website")}</td>
       <td>${fmtDate(row.created_at)}</td>
-      <td>${statusChip(row.is_handled ? "handled" : "received")}</td>
+      <td>${statusChip(row.is_handled ? "handled" : "open")}</td>
       <td><button class="btn btn--ghost btn--sm" data-toggle-inquiry="${esc(row.id)}" data-handled="${row.is_handled ? "1" : "0"}">${row.is_handled ? "Reopen" : "Mark handled"}</button></td>
     </tr>`).join("");
   }
@@ -316,6 +388,7 @@
       if (!q) return true;
       return [row.reference, row.business_name, row.contact_person, row.city, row.category, row.phone, row.email].join(" ").toLowerCase().includes(q);
     });
+    renderChips("application-status", countBy(state.applications, (r) => r.status));
     $("#application-empty").hidden = list.length > 0;
     $("#application-rows").innerHTML = list.map((row) => `<tr data-open="application" data-id="${esc(row.id)}">
       <td class="ops__cell-main"><strong>${esc(row.reference)}</strong><small>${esc(row.contact_person || "")}</small></td>
@@ -336,6 +409,7 @@
       if (!q) return true;
       return [row.company_name, row.contact_person, row.city, row.email, row.phone].join(" ").toLowerCase().includes(q);
     });
+    renderChips("supplier-status", countBy(state.suppliers, (r) => [r.is_verified ? "verified" : "unverified", r.profile_id ? "linked" : "unlinked"]));
     $("#supplier-empty").hidden = list.length > 0;
     $("#supplier-rows").innerHTML = list.map((row) => `<tr data-open="supplier" data-id="${esc(row.id)}">
       <td class="ops__cell-main"><strong>${esc(row.company_name)}</strong><small>${esc(row.email || row.phone || "")}</small></td>
@@ -405,6 +479,8 @@
       const bidHtml = bids.length ? bids.map((bid) => `<article class="ops__bid ${bid.is_awarded ? "is-awarded" : ""}"><div class="ops__bid-head"><div><strong>${pkr(bid.rate)}</strong><div class="ops__bid-meta">${bid.delivery_days == null ? "Delivery not stated" : `${esc(bid.delivery_days)} days`} · Supplier ${esc(shortId(bid.supplier_id))}</div></div>${bid.is_awarded ? statusChip("awarded") : `<button class="btn btn--ghost btn--sm" data-award-bid="${esc(bid.id)}">Award bid</button>`}</div>${bid.terms ? `<p class="ops__bid-terms">${esc(bid.terms)}</p>` : ""}</article>`).join("") : '<p class="ops__muted">No supplier bids have been submitted.</p>';
 
       $("#ops-drawer-body").innerHTML = `
+        ${contactActions(row.contact_phone, row.contact_email, `Your quotation ${row.reference}`)}
+        ${quickMoves(row.status, QUOTE_TRANSITIONS, "quote")}
         <div class="ops__detail-grid">
           ${detail("Customer", row.contact_name)}${detail("Phone", row.contact_phone)}${detail("Email", row.contact_email)}${detail("Submitted", fmtDate(row.submitted_at))}
           ${detail("Delivery city", row.delivery_city)}${detailText("Delivery address", row.delivery_address)}${detail("Payment preference", row.payment_pref)}${detail("Subtotal", pkr(row.subtotal))}
@@ -417,7 +493,7 @@
         <section class="ops__section"><div class="ops__section-head"><h3>Line items</h3><strong>${pkr(row.subtotal)}</strong></div>${itemHtml}</section>
         <section class="ops__section"><div class="ops__section-head"><h3>Supplier bids</h3><span class="ops__muted">${bids.length} bid${bids.length === 1 ? "" : "s"}</span></div>${bidHtml}</section>
         ${row.notes ? `<section class="ops__section"><h3>Customer notes</h3><p class="ops__muted">${esc(row.notes)}</p></section>` : ""}`;
-      $("#ops-drawer-foot").innerHTML = '<button class="btn btn--ghost" data-close-ops-drawer>Close</button><button class="btn btn--brand" data-save-quote>Save workflow changes</button>';
+      $("#ops-drawer-foot").innerHTML = '<button class="btn btn--ghost" data-close-ops-drawer>Close</button><span class="ops__kbd-hint"><kbd>⌘</kbd><kbd>↵</kbd></span><button class="btn btn--brand" data-save-quote>Save changes</button>';
     } catch (err) {
       console.error("CKA OPS quote detail failed", err);
       $("#ops-drawer-body").innerHTML = `<div class="ops__drawer-error">${esc(err.message || "Could not load quotation details.")}</div>`;
@@ -433,6 +509,8 @@
       const files = await api.staff.projects.files(id);
       const filesHtml = files.length ? `<ul class="ops__lineitems">${files.map((file) => `<li><div><strong>${esc(file.original_name || file.kind || "File")}</strong><small>${esc(file.kind || "document")} · ${file.size_bytes ? `${Math.round(Number(file.size_bytes) / 1024)} KB` : "size unavailable"}</small></div><b>${fmtDate(file.uploaded_at)}</b></li>`).join("")}</ul>` : '<p class="ops__muted">No project files are attached.</p>';
       $("#ops-drawer-body").innerHTML = `
+        ${contactActions(row.phone, row.email, `Your project ${row.reference}`)}
+        ${quickMoves(row.status, PROJECT_TRANSITIONS, "project")}
         <div class="ops__detail-grid">${detail("Client", row.client_name)}${detail("Company", row.company)}${detail("Phone", row.phone)}${detail("Email", row.email)}${detail("Project", row.project_name || row.project_type)}${detail("Location", row.location)}${detail("Budget minimum", row.budget_min == null ? "—" : pkr(row.budget_min))}${detail("Budget maximum", row.budget_max == null ? "—" : pkr(row.budget_max))}</div>
         <section class="ops__section"><h3>Workflow control</h3><div class="ops__form-grid">
           <label class="field"><span>Status</span><select class="select" id="drawer-project-status">${transitionOptions(row.status, PROJECT_TRANSITIONS)}</select></label>
@@ -443,7 +521,7 @@
         </div></section>
         ${row.scope ? `<section class="ops__section"><h3>Scope</h3><p class="ops__muted">${esc(row.scope)}</p></section>` : ""}
         <section class="ops__section"><div class="ops__section-head"><h3>Project files</h3><span class="ops__muted">${files.length} file${files.length === 1 ? "" : "s"}</span></div>${filesHtml}</section>`;
-      $("#ops-drawer-foot").innerHTML = '<button class="btn btn--ghost" data-close-ops-drawer>Close</button><button class="btn btn--brand" data-save-project>Save project changes</button>';
+      $("#ops-drawer-foot").innerHTML = '<button class="btn btn--ghost" data-close-ops-drawer>Close</button><span class="ops__kbd-hint"><kbd>⌘</kbd><kbd>↵</kbd></span><button class="btn btn--brand" data-save-project>Save changes</button>';
     } catch (err) {
       console.error("CKA OPS project detail failed", err);
       $("#ops-drawer-body").innerHTML = `<div class="ops__drawer-error">${esc(err.message || "Could not load project details.")}</div>`;
@@ -456,11 +534,12 @@
     state.currentDrawer = { type: "application", id };
     openDrawer("Supplier application", row.reference);
     $("#ops-drawer-body").innerHTML = `
+      ${contactActions(row.phone, row.email, `Your supplier application ${row.reference}`)}
       <div class="ops__detail-grid">${detail("Business", row.business_name)}${detail("Contact", row.contact_person)}${detail("Phone", row.phone)}${detail("Email", row.email)}${detail("City", row.city)}${detail("Category", row.category)}${detail("Submitted", fmtDate(row.submitted_at))}${detail("Current status", row.status)}</div>
       ${row.business_details ? `<section class="ops__section"><h3>Business details</h3><p class="ops__muted">${esc(row.business_details)}</p></section>` : ""}
       <section class="ops__section"><h3>Review decision</h3><div class="ops__form-grid"><label class="field"><span>Decision</span><select class="select" id="drawer-application-decision"><option value="under_review" ${row.status === "under_review" ? "selected" : ""}>Under review</option><option value="approved" ${row.status === "approved" ? "selected" : ""}>Approve</option><option value="rejected" ${row.status === "rejected" ? "selected" : ""}>Reject</option></select></label><div></div><label class="field field--wide"><span>Review notes</span><textarea class="input" id="drawer-application-notes" rows="4">${esc(row.review_notes || "")}</textarea></label></div></section>
       ${row.supplier_id ? `<section class="ops__section"><p class="ops__muted">Approved supplier record: <code>${esc(row.supplier_id)}</code></p></section>` : ""}`;
-    $("#ops-drawer-foot").innerHTML = '<button class="btn btn--ghost" data-close-ops-drawer>Close</button><button class="btn btn--brand" data-save-application>Save review</button>';
+    $("#ops-drawer-foot").innerHTML = '<button class="btn btn--ghost" data-close-ops-drawer>Close</button><span class="ops__kbd-hint"><kbd>⌘</kbd><kbd>↵</kbd></span><button class="btn btn--brand" data-save-application>Save review</button>';
   }
 
   function openSupplier(id) {
@@ -469,10 +548,38 @@
     state.currentDrawer = { type: "supplier", id };
     openDrawer("Supplier", row.company_name);
     $("#ops-drawer-body").innerHTML = `
+      ${contactActions(row.phone, row.email, "")}
       <div class="ops__detail-grid">${detail("Contact", row.contact_person)}${detail("Phone", row.phone)}${detail("Email", row.email)}${detail("City", row.city)}${detail("Rating", row.rating == null ? "—" : row.rating)}${detail("Created", fmtDate(row.created_at))}${detail("Login account", row.profile_id ? personName(row.profile_id) : "Not linked")}${detail("Verified at", fmtDate(row.verified_at))}</div>
       <section class="ops__section"><h3>Trust controls</h3><div class="ops__form-grid"><label class="field"><span>Verification</span><select class="select" id="drawer-supplier-verified"><option value="1" ${row.is_verified ? "selected" : ""}>Verified</option><option value="0" ${!row.is_verified ? "selected" : ""}>Not verified</option></select></label><label class="field"><span>Reliability %</span><input class="input" id="drawer-supplier-reliability" type="number" min="0" max="100" value="${esc(row.reliability_pct == null ? "" : row.reliability_pct)}" /></label><label class="field field--wide"><span>Internal notes</span><textarea class="input" id="drawer-supplier-notes" rows="4">${esc(row.notes || "")}</textarea></label></div></section>
       <section class="ops__section"><h3>Account link</h3><p class="ops__muted">${row.profile_id ? `This supplier is linked to ${esc(personName(row.profile_id))}.` : "No supplier login is linked. Account linking requires a dedicated non-staff profile and remains administrator-controlled."}</p>${row.profile_id && state.profile?.role === "admin" ? '<div class="ops__inline-actions"><button class="btn btn--ghost btn--sm" data-unlink-supplier>Unlink supplier login</button></div>' : ""}</section>`;
-    $("#ops-drawer-foot").innerHTML = '<button class="btn btn--ghost" data-close-ops-drawer>Close</button><button class="btn btn--brand" data-save-supplier>Save supplier controls</button>';
+    $("#ops-drawer-foot").innerHTML = '<button class="btn btn--ghost" data-close-ops-drawer>Close</button><span class="ops__kbd-hint"><kbd>⌘</kbd><kbd>↵</kbd></span><button class="btn btn--brand" data-save-supplier>Save changes</button>';
+  }
+
+  function openInquiry(id) {
+    const row = state.inquiries.find((x) => String(x.id) === String(id));
+    if (!row) return;
+    state.currentDrawer = { type: "inquiry", id };
+    openDrawer(`Inquiry · ${row.source || "website"}`, row.subject || "General inquiry");
+    $("#ops-drawer-body").innerHTML = `
+      ${contactActions(row.phone, row.email, `Re: ${row.subject || "your inquiry"}`)}
+      <div class="ops__detail-grid">${detail("Name", row.name)}${detail("Received", fmtDate(row.created_at))}${detail("Phone", row.phone)}${detail("Email", row.email)}</div>
+      <section class="ops__section"><h3>Message</h3><p class="ops__message">${esc(row.message || "No message.")}</p></section>`;
+    $("#ops-drawer-foot").innerHTML = `<button class="btn btn--ghost" data-close-ops-drawer>Close</button><button class="btn btn--brand" data-toggle-inquiry="${esc(row.id)}" data-handled="${row.is_handled ? "1" : "0"}">${row.is_handled ? "Reopen" : "Mark handled"}</button>`;
+  }
+
+  async function quickMove(kind, status) {
+    const select = $(kind === "quote" ? "#drawer-quote-status" : "#drawer-project-status");
+    if (!select) return;
+    select.value = status;
+    return kind === "quote" ? saveQuote() : saveProject();
+  }
+
+  function saveCurrentDrawer() {
+    const t = state.currentDrawer?.type;
+    if (t === "quote") return saveQuote();
+    if (t === "project") return saveProject();
+    if (t === "application") return saveApplication();
+    if (t === "supplier") return saveSupplier();
   }
 
   async function saveQuote() {
@@ -570,6 +677,7 @@
     try {
       await api.staff.inquiries.setHandled(id, !handled);
       toast(handled ? "Inquiry reopened." : "Inquiry marked handled.");
+      if (state.currentDrawer?.type === "inquiry") closeDrawer();
       await loadAll({ silent: true });
     } catch (err) {
       console.error("CKA OPS inquiry update failed", err);
@@ -621,7 +729,11 @@
 
   function installEvents() {
     $$(".adm__navlink[data-view]").forEach((btn) => btn.addEventListener("click", () => setView(btn.dataset.view)));
-    $$('[data-open-view]').forEach((btn) => btn.addEventListener("click", () => setView(btn.dataset.openView)));
+    $$("[data-chips-for]").forEach((box) => box.addEventListener("click", (event) => {
+      const chip = event.target.closest("[data-chip]"); if (!chip) return;
+      const select = $("#" + box.dataset.chipsFor); select.value = chip.dataset.chip;
+      select.dispatchEvent(new Event("input", { bubbles: true }));
+    }));
     ["quote-search", "quote-status"].forEach((id) => $("#" + id).addEventListener("input", renderQuotes));
     ["project-search", "project-status"].forEach((id) => $("#" + id).addEventListener("input", renderProjects));
     ["inquiry-search", "inquiry-status"].forEach((id) => $("#" + id).addEventListener("input", renderInquiries));
@@ -629,6 +741,14 @@
     ["supplier-search", "supplier-status"].forEach((id) => $("#" + id).addEventListener("input", renderSuppliers));
 
     document.addEventListener("click", async (event) => {
+      const view = event.target.closest("[data-open-view]"); if (view) return setView(view.dataset.openView);
+      const palBtn = event.target.closest("[data-palette]"); if (palBtn) return openPalette();
+      const palItem = event.target.closest("[data-pal]"); if (palItem) return runPalette(Number(palItem.dataset.pal));
+      if (event.target.closest("[data-close-palette]")) return closePalette();
+      const move = event.target.closest("[data-quick-move]"); if (move) return quickMove(move.dataset.quickMove, move.dataset.status);
+      const inq = event.target.closest("[data-open-inquiry]"); if (inq) return openInquiry(inq.dataset.openInquiry);
+      const row = event.target.closest("tr[data-open]");
+      if (row && !event.target.closest("button,a,input,select,textarea")) return proxyOpen(row.dataset.open, row.dataset.id);
       const q = event.target.closest("[data-open-quote]"); if (q) return openQuote(q.dataset.openQuote);
       const p = event.target.closest("[data-open-project]"); if (p) return openProject(p.dataset.openProject);
       const a = event.target.closest("[data-open-application]"); if (a) return openApplication(a.dataset.openApplication);
@@ -652,7 +772,9 @@
     $("#mark-all-visible-read").addEventListener("click", async () => {
       const unread = state.notifications.filter((n) => !n.read_at);
       if (!unread.length) return toast("No unread notifications.");
-      for (const row of unread.slice(0, 50)) await api.notifications.markRead(row.id);
+      const results = await Promise.allSettled(unread.slice(0, 100).map((row) => api.notifications.markRead(row.id)));
+      const failed = results.filter((r) => r.status === "rejected").length;
+      if (failed) toast(`${failed} notification${failed === 1 ? "" : "s"} could not be marked read.`, "warn");
       await loadAll({ silent: true });
       toast("Visible notifications marked read.");
     });
@@ -668,7 +790,73 @@
         toast(err.message || "Maintenance failed.", "error");
       }
     });
-    document.addEventListener("keydown", (event) => { if (event.key === "Escape") closeDrawer(); });
+    document.addEventListener("keydown", onKey);
+    global.addEventListener("hashchange", () => setView(global.location.hash.slice(1) || "overview", { keepHash: true }));
+    // coming back to the tab after a while: pull fresh data
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden && Date.now() - (state.syncedAt || 0) > 90000) loadAll({ silent: true }).catch(console.error);
+    });
+    $("#palette-input").addEventListener("input", renderPalette);
+  }
+
+  /* open a record through a real click on a [data-open-*] button, so the
+     bidding, payments and supplier-account add-ons see it as well */
+  function proxyOpen(kind, id) {
+    const b = document.createElement("button");
+    b.hidden = true; b.type = "button";
+    b.setAttribute(`data-open-${kind}`, id);
+    document.body.appendChild(b); b.click(); b.remove();
+  }
+
+  /* ── ⌘K: jump to any record or page ── */
+  const pal = { items: [], index: 0 };
+  function paletteItems(q) {
+    const items = [];
+    const hit = (...xs) => !q || xs.join(" ").toLowerCase().includes(q);
+    $$(".adm__navlink[data-view]").forEach((b) => { const label = b.childNodes[1].textContent.trim(); if (hit(label, "page")) items.push({ kind: "Page", title: label, sub: `Press ${b.dataset.key}`, run: () => setView(b.dataset.view) }); });
+    if (hit("catalogue products prices")) items.push({ kind: "Page", title: "Catalogue manager", sub: "Products, prices and categories", run: () => { global.location.href = "admin.html"; } });
+    if (q) {
+      state.quotes.forEach((r) => { if (hit(r.reference, r.contact_name, r.contact_phone, r.contact_email, r.delivery_city)) items.push({ kind: "Quote", title: `${r.reference} · ${r.contact_name || "Customer"}`, sub: `${r.status} · ${pkr(r.subtotal)}`, run: () => { setView("quotes"); proxyOpen("quote", r.id); } }); });
+      state.projects.forEach((r) => { if (hit(r.reference, r.client_name, r.phone, r.project_name, r.location)) items.push({ kind: "Project", title: `${r.reference} · ${r.project_name || r.project_type || "Project"}`, sub: `${String(r.status).replace(/_/g, " ")} · ${r.client_name || ""}`, run: () => { setView("projects"); proxyOpen("project", r.id); } }); });
+      state.inquiries.forEach((r) => { if (hit(r.name, r.email, r.phone, r.subject)) items.push({ kind: "Inquiry", title: `${r.name || "Inquiry"} · ${r.subject || ""}`, sub: r.is_handled ? "handled" : "open", run: () => { setView("inquiries"); proxyOpen("inquiry", r.id); } }); });
+      state.applications.forEach((r) => { if (hit(r.reference, r.business_name, r.contact_person, r.city)) items.push({ kind: "Application", title: `${r.business_name}`, sub: `${r.reference} · ${r.status}`, run: () => { setView("applications"); proxyOpen("application", r.id); } }); });
+      state.suppliers.forEach((r) => { if (hit(r.company_name, r.contact_person, r.city, r.email, r.phone)) items.push({ kind: "Supplier", title: r.company_name, sub: `${r.city || ""} · ${r.is_verified ? "verified" : "not verified"}`, run: () => { setView("suppliers"); proxyOpen("supplier", r.id); } }); });
+    }
+    return items.slice(0, 40);
+  }
+  function renderPalette() {
+    const q = $("#palette-input").value.trim().toLowerCase();
+    pal.items = paletteItems(q); pal.index = Math.min(pal.index, Math.max(0, pal.items.length - 1));
+    if (q !== pal.lastQ) { pal.index = 0; pal.lastQ = q; }
+    $("#palette-list").innerHTML = pal.items.length
+      ? pal.items.map((x, i) => `<li role="option" class="${i === pal.index ? "is-on" : ""}" data-pal="${i}" aria-selected="${i === pal.index}"><span class="ops__tag">${esc(x.kind)}</span><span class="ops__qtext"><strong>${esc(x.title)}</strong><small>${esc(x.sub || "")}</small></span></li>`).join("")
+      : '<li class="pal__none">Nothing matches.</li>';
+    const on = $("#palette-list .is-on"); if (on) on.scrollIntoView({ block: "nearest" });
+  }
+  function openPalette() {
+    $("#palette").classList.add("is-open"); $("#palette").setAttribute("aria-hidden", "false");
+    $("#palette-input").value = ""; pal.index = 0; pal.lastQ = ""; renderPalette();
+    setTimeout(() => $("#palette-input").focus(), 10);
+  }
+  function closePalette() { $("#palette").classList.remove("is-open"); $("#palette").setAttribute("aria-hidden", "true"); }
+  function runPalette(i) { const x = pal.items[i]; if (!x) return; closePalette(); x.run(); }
+
+  function onKey(event) {
+    const palOpen = $("#palette").classList.contains("is-open");
+    const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName) || event.target.isContentEditable;
+    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") { event.preventDefault(); return palOpen ? closePalette() : openPalette(); }
+    if (palOpen) {
+      if (event.key === "Escape") { event.preventDefault(); return closePalette(); }
+      if (event.key === "ArrowDown" || event.key === "ArrowUp") { event.preventDefault(); pal.index = (pal.index + (event.key === "ArrowDown" ? 1 : -1) + pal.items.length) % Math.max(1, pal.items.length); return renderPalette(); }
+      if (event.key === "Enter") { event.preventDefault(); return runPalette(pal.index); }
+      return;
+    }
+    if (event.key === "Escape") return closeDrawer();
+    if ((event.metaKey || event.ctrlKey) && event.key === "Enter" && state.currentDrawer) { event.preventDefault(); return saveCurrentDrawer(); }
+    if (typing || event.metaKey || event.ctrlKey || event.altKey) return;
+    if (/^[1-8]$/.test(event.key)) { const b = $(`.adm__navlink[data-key="${event.key}"]`); if (b) { closeDrawer(); setView(b.dataset.view); } return; }
+    if (event.key === "/") { const input = $(".adm__view.is-active .adm__search input"); if (input) { event.preventDefault(); input.focus(); input.select(); } else { event.preventDefault(); openPalette(); } return; }
+    if (event.key === "r" || event.key === "R") { loadAll(); }
   }
 
   async function boot() {
@@ -680,8 +868,11 @@
         return;
       }
 
-      $("#ops-user-name").textContent = state.profile.full_name || state.profile.email || "Operations";
-      $("#ops-user-role").textContent = `${state.profile.role === "admin" ? "Administrator" : "Staff"} · live production access`;
+      const who = state.profile.full_name || state.profile.email || "Operations";
+      $("#ops-user-name").textContent = who;
+      $("#ops-user-role").textContent = state.profile.role === "admin" ? "Administrator" : "Staff";
+      $("#ops-avatar").textContent = who.trim().charAt(0).toUpperCase() || "B";
+      setView(global.location.hash.slice(1) || "overview", { keepHash: true });
       installEvents();
       document.body.style.visibility = "visible";
       await loadAll({ silent: true });

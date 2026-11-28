@@ -11,54 +11,90 @@
 <link rel="stylesheet" href="assets/css/buildstruct.css?v=8" />
 <link rel="stylesheet" href="assets/css/admin.css?v=20" />
 <link rel="stylesheet" href="assets/css/admin-catalogue-pro.css?v=1" />
+<link rel="stylesheet" href="assets/css/admin-buildstruct.css?v=1" />
 </head>
 <body class="adm" style="visibility:hidden">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="i-box" viewBox="0 0 24 24"><path d="M21 8v8a2 2 0 0 1-1 1.73l-7 4a2 2 0 0 1-2 0l-7-4A2 2 0 0 1 3 16V8a2 2 0 0 1 1-1.73l7-4a2 2 0 0 1 2 0l7 4A2 2 0 0 1 21 8z"/><path d="m3.3 7 8.7 5 8.7-5M12 22V12"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+  <symbol id="i-swap" viewBox="0 0 24 24"><path d="M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+  <symbol id="i-log-out" viewBox="0 0 24 24"><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/><path d="M21 19V5a2 2 0 0 0-2-2h-6"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 6v6h-6"/><path d="M4 18v-6h6"/><path d="M18.5 9a7 7 0 0 0-11.8-3L4 9m16 6-2.7 3a7 7 0 0 1-11.8-3"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+</defs></svg>
+
 <div class="adm__shell">
   <aside class="adm__side">
-    <a class="adm__brand" href="index.html"><img src="assets/img/logo-mark.png" alt="" width="200" height="200" /><span class="brand__txt"><b>Buildstruct</b><i>Catalogue</i></span></a>
+    <a class="adm__brand" href="index.html" title="Open the website"><img src="assets/brand/mark.svg" alt="" width="34" height="34" /><span><b>THE BUILDSTRUCT</b><i>Admin</i></span></a>
+    <div class="adm__switch" role="navigation" aria-label="Workspace">
+      <a href="admin-operations.html">Operations</a>
+      <a class="is-on" href="admin.html" aria-current="page">Catalogue</a>
+    </div>
+    <button class="adm__cmdbtn" type="button" data-focus-search><svg class="ic"><use href="#i-search"/></svg><span>Find a product</span><kbd>/</kbd></button>
     <nav class="adm__nav" aria-label="Catalogue admin sections">
-      <button class="adm__navlink is-active" data-view="catalogue">Catalogue</button>
-      <button class="adm__navlink" data-view="categories">Categories</button>
-      <button class="adm__navlink" data-view="data">Import &amp; export</button>
-      <button class="adm__navlink" data-view="insights">Insights</button>
-      <a class="adm__navlink" href="admin-operations.html">Operations dashboard</a>
+      <button class="adm__navlink is-active" data-view="catalogue" data-key="1"><svg class="ic"><use href="#i-box"/></svg>Products</button>
+      <button class="adm__navlink" data-view="categories" data-key="2"><svg class="ic"><use href="#i-grid"/></svg>Categories</button>
+      <button class="adm__navlink" data-view="data" data-key="3"><svg class="ic"><use href="#i-swap"/></svg>Import &amp; export</button>
+      <button class="adm__navlink" data-view="insights" data-key="4"><svg class="ic"><use href="#i-chart"/></svg>Insights</button>
     </nav>
-    <p class="adm__mode"><span class="chip chip--info">Live Supabase</span>Every successful save is re-read from the database before confirmation.</p>
-    <button class="btn btn--ghost" id="admin-signout" type="button">Sign out</button>
+    <div class="adm__me">
+      <span class="adm__avatar" id="cat-avatar" aria-hidden="true">B</span>
+      <div><strong id="cat-user">Signed in</strong><span>Catalogue manager</span></div>
+      <button class="adm__iconbtn" id="admin-signout" type="button" title="Sign out" aria-label="Sign out"><svg class="ic"><use href="#i-log-out"/></svg></button>
+    </div>
   </aside>
 
   <main class="adm__main">
+    <header class="cat__topbar">
+      <span class="ops__crumb" id="cat-crumb">Products</span>
+      <span class="ops__sync" id="cat-sync"><i></i>Loading…</span>
+    </header>
+
     <section class="adm__view is-active" data-view="catalogue">
-      <header class="adm__head"><div><h1>Catalogue</h1><p id="cat-summary">Loading live catalogue…</p></div><button class="btn btn--brand" id="new-product" type="button">+ New product</button></header>
-      <div class="adm__toolbar pro-toolbar">
-        <input class="input" id="adm-search" type="search" placeholder="Search product, SKU, brand, supplier or tag" />
-        <select class="select" id="adm-root"><option value="">All root categories</option></select>
-        <select class="select" id="adm-stock"><option value="">Any availability</option><option value="in_stock">In stock</option><option value="low_stock">Low stock</option><option value="on_order">On order</option><option value="out_of_stock">Out of stock</option><option value="rate_on_request">Rate on request</option></select>
-        <select class="select" id="adm-active"><option value="active">Active products</option><option value="inactive">Inactive products</option><option value="all">All products</option></select>
+      <div class="cat-hero">
+        <div>
+          <h1>Products.</h1>
+          <p id="cat-summary">Loading live catalogue…</p>
+          <div class="cat-hero__acts">
+            <button class="btn btn--brand" id="new-product" type="button"><svg class="ic"><use href="#i-plus"/></svg>New product</button>
+            <button class="btn btn--ghost" type="button" data-go-view="data">Import or export</button>
+          </div>
+        </div>
+        <div class="cat-hero__stage bs-stage" id="cat-stage" role="img" aria-label="3D: cement, steel, bricks, pipe and tiles"></div>
       </div>
+      <div class="adm__toolbar pro-toolbar">
+        <label class="adm__search"><svg class="ic"><use href="#i-search"/></svg><input class="input" id="adm-search" type="search" placeholder="Product, SKU, brand, supplier or tag" /></label>
+        <select class="select" id="adm-root"><option value="">All categories</option></select>
+        <select class="select" id="adm-active"><option value="active">Active</option><option value="inactive">Inactive</option><option value="all">Active and inactive</option></select>
+        <div class="ops__chips" data-chips-for="adm-stock"></div>
+        <select class="select" id="adm-stock" aria-label="Availability"><option value="">Any availability</option><option value="in_stock">In stock</option><option value="low_stock">Low stock</option><option value="on_order">On order</option><option value="out_of_stock">Out of stock</option><option value="rate_on_request">Rate on request</option></select>
+      </div>
+      <p class="cat-tip">Tip: click a price or availability to change it in place. Press <kbd>N</kbd> for a new product.</p>
       <div class="adm__tablewrap">
-        <table class="adm__table pro-table"><thead><tr><th></th><th>Product</th><th>Category</th><th>Supplier</th><th class="num">Price</th><th>Unit</th><th>Availability</th><th>Status</th><th></th></tr></thead><tbody id="adm-rows"></tbody></table>
-        <p class="adm__empty" id="adm-empty" hidden>No products match these filters.</p>
+        <table class="adm__table pro-table"><thead><tr><th></th><th>Product</th><th>Category</th><th>Supplier</th><th class="num">Rate</th><th>Unit</th><th>Availability</th><th>Status</th><th></th></tr></thead><tbody id="adm-rows"></tbody></table>
+        <div class="adm__empty" id="adm-empty" hidden><b>No products match.</b><span>Clear the search or pick another filter.</span></div>
       </div>
     </section>
 
     <section class="adm__view" data-view="categories">
-      <header class="adm__head"><div><h1>Categories &amp; subcategories</h1><p>Two-level hierarchy used by every catalogue product.</p></div><button class="btn btn--brand" id="new-root-category" type="button">+ New root category</button></header>
+      <header class="adm__head"><div><h1>Categories</h1><p>Two levels: a root (Grey Structure) and its subcategories (Cement).</p></div><button class="btn btn--brand" id="new-root-category" type="button"><svg class="ic"><use href="#i-plus"/></svg>New root category</button></header>
       <div class="adm__cards pro-category-grid" id="cat-cards"></div>
     </section>
 
     <section class="adm__view" data-view="data">
-      <header class="adm__head"><div><h1>Import &amp; export</h1><p>Bulk catalogue tools use the same atomic product save backend as manual edits.</p></div></header>
+      <header class="adm__head"><div><h1>Import &amp; export</h1><p>Edit many products at once in Excel, then import them back.</p></div></header>
       <div class="adm__steps">
-        <article class="adm__card"><span class="adm__step">01</span><h3>Export live catalogue</h3><p>Includes UUID, SKU, hierarchy, pricing, units, supplier, specifications and gallery URLs.</p><button class="btn btn--ghost" id="export-xlsx" type="button">Export Excel</button></article>
-        <article class="adm__card"><span class="adm__step">02</span><h3>Import reviewed workbook</h3><p>Rows are validated first. Existing rows update by Product UUID; blank UUIDs create new products.</p><label class="btn btn--ghost" for="import-xlsx">Choose workbook</label><input id="import-xlsx" type="file" accept=".xlsx,.xls,.csv" hidden /></article>
-        <article class="adm__card"><span class="adm__step">03</span><h3>Safe application</h3><p>No full-catalogue wipe exists. Invalid rows are rejected individually and reported.</p></article>
+        <article class="adm__card"><span class="adm__step">01</span><h3>Export</h3><p>Every product with its ID, SKU, category, rates, supplier and images.</p><button class="btn btn--ghost" id="export-xlsx" type="button">Export Excel</button></article>
+        <article class="adm__card"><span class="adm__step">02</span><h3>Import</h3><p>Rows with a Product UUID update that product. Rows without one are created.</p><label class="btn btn--ghost" for="import-xlsx">Choose workbook</label><input id="import-xlsx" type="file" accept=".xlsx,.xls,.csv" hidden /></article>
+        <article class="adm__card"><span class="adm__step">03</span><h3>Safe by design</h3><p>Every row is checked first. If anything fails, nothing is saved.</p></article>
       </div>
       <div id="import-report" hidden></div>
     </section>
 
     <section class="adm__view" data-view="insights">
-      <header class="adm__head"><div><h1>Catalogue health</h1><p>Computed from the full staff catalogue, including inactive records.</p></div></header>
+      <header class="adm__head"><div><h1>Insights</h1><p>Catalogue health, including inactive products.</p></div></header>
       <div class="adm__stats" id="adm-stats"></div>
       <div class="adm__cards" id="adm-breakdown"></div>
     </section>
@@ -102,7 +138,7 @@
         <div class="pro-gallery" id="gallery-list"></div>
       </section>
     </form>
-    <footer class="adm__drawer-foot"><span class="pro-save-state" id="save-state"></span><button class="btn btn--ghost" data-close-editor type="button">Cancel</button><button class="btn btn--brand" id="save-product" type="button">Save &amp; verify</button></footer>
+    <footer class="adm__drawer-foot"><span class="pro-save-state" id="save-state"></span><span class="ops__kbd-hint"><kbd>⌘</kbd><kbd>S</kbd></span><button class="btn btn--ghost" data-close-editor type="button">Cancel</button><button class="btn btn--brand" id="save-product" type="button">Save &amp; verify</button></footer>
   </div>
 </div>
 
@@ -129,6 +165,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="assets/js/data.js?v=20"></script>
 <script src="assets/js/store.js?v=25"></script>
-<script src="assets/js/admin-runtime.js?v=2"></script>
+<script src="assets/js/admin-runtime.js?v=3"></script>
+<script type="module" src="assets/js/three-scenes.js?v=10"></script>
 </body>
 </html>
