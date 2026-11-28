@@ -26,10 +26,77 @@
     box.appendChild(el);
     setTimeout(() => { el.classList.add("is-leaving"); setTimeout(() => el.remove(), 250); }, 3500);
   }
-  function setView(view) {
+  const VIEWS = ["catalogue","categories","data","insights"];
+  function setView(view, keepHash) {
+    if (!VIEWS.includes(view)) view = "catalogue";
     $$(".adm__navlink[data-view]").forEach((b) => b.classList.toggle("is-active", b.dataset.view === view));
     $$(".adm__view").forEach((v) => v.classList.toggle("is-active", v.dataset.view === view));
+    const link = $(`.adm__navlink[data-view="${view}"]`);
+    if ($("#cat-crumb") && link) $("#cat-crumb").textContent = link.textContent.trim();
+    if (!keepHash && global.location.hash !== "#" + view) global.history.replaceState(null, "", view === "catalogue" ? global.location.pathname : "#" + view);
     global.scrollTo(0,0);
+  }
+  const FILTER_KEY = "bs-admin-catalogue-filters";
+  function saveFilters() {
+    try { global.localStorage.setItem(FILTER_KEY, JSON.stringify({ root:$("#adm-root").value, stock:$("#adm-stock").value, active:$("#adm-active").value })); } catch (_) {}
+  }
+  function restoreFilters() {
+    try {
+      const f = JSON.parse(global.localStorage.getItem(FILTER_KEY) || "{}");
+      if (f.stock != null) $("#adm-stock").value = f.stock;
+      if (f.active) $("#adm-active").value = f.active;
+      state.pendingRoot = f.root || "";
+    } catch (_) {}
+  }
+  function renderStockChips() {
+    const box = $('[data-chips-for="adm-stock"]'); const select = $("#adm-stock");
+    if (!box) return;
+    const active = $("#adm-active").value;
+    const base = state.products.filter((p) => active === "all" || (active === "active" ? p.is_active : !p.is_active));
+    const counts = { "": base.length }; base.forEach((p) => { counts[p.stock] = (counts[p.stock] || 0) + 1; });
+    box.innerHTML = Array.from(select.options).map((o) => {
+      const n = counts[o.value] || 0; const on = select.value === o.value;
+      return `<button type="button" class="ops__chip ${on ? "is-on" : ""}" data-chip="${esc(o.value)}" ${!n && !on && o.value ? "data-zero" : ""}>${esc(o.value ? o.textContent : "Any")}<b>${n}</b></button>`;
+    }).join("");
+  }
+  function productPayload(product, changes) {
+    return {
+      id:product.id, sku:product.sku, category_id:product.category_id, supplier_id:product.supplier_id,
+      name:product.name, brand:product.brand, description:product.description, unit:product.unit, price:product.price,
+      old_price:product.old_price, price_min:product.price_min, price_max:product.price_max, stock:product.stock,
+      quality:product.quality, specifications:product.specifications || {}, tags:product.tags || [], is_featured:product.is_featured,
+      display_order:product.display_order, rating:product.rating, is_active:product.is_active, ...(changes || {})
+    };
+  }
+  /* rate and availability edits straight from the table, verified like a full save */
+  async function quickSave(product, changes, label) {
+    const payload = productPayload(product, changes);
+    try {
+      await rpc("staff_save_catalogue_product", { p_product:payload, p_images:normalGallery(product.images,product.image_url,product.name) });
+      await fetchFreshProducts();
+      const fresh = productById(product.id);
+      const ok = fresh && Object.entries(changes).every(([k, v]) => k === "price" || k === "old_price" ? Number(fresh[k] || 0) === Number(v || 0) : fresh[k] === v);
+      if (!ok) throw new Error("Saved, but the re-read did not match. Please check this product.");
+      toast(`${label} saved.`);
+      const row = $(`#adm-rows tr[data-id="${CSS.escape(String(product.id))}"]`);
+      if (row) { row.classList.remove("pro-row-flash"); void row.offsetWidth; row.classList.add("pro-row-flash"); }
+    } catch (err) { console.error(err); toast(err.message || `${label} could not be saved.`, true); renderProducts(); }
+  }
+  function editPrice(cell) {
+    const product = productById(cell.dataset.priceFor); if (!product || cell.querySelector("input")) return;
+    cell.innerHTML = `<input class="pro-price-input" type="number" min="0" step="0.01" value="${esc(product.price)}" aria-label="New rate for ${esc(product.name)}">`;
+    const input = cell.querySelector("input"); input.focus(); input.select();
+    let done = false;
+    const finish = (commit) => {
+      if (done) return; done = true;
+      const v = Number(input.value);
+      if (!commit || input.value === "" || !Number.isFinite(v) || v < 0 || v === Number(product.price)) return renderProducts();
+      const changes = { price:v };
+      cell.innerHTML = `<span class="pro-price"><strong>${pkr(v)}</strong><small>Saving…</small></span>`;
+      quickSave(product, changes, "Rate");
+    };
+    input.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); finish(true); } if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); finish(false); } });
+    input.addEventListener("blur", () => finish(true));
   }
   function roots(activeOnly) { return state.categories.filter((c) => !c.parent_id && (!activeOnly || c.is_active)); }
   function children(parentId, activeOnly) { return state.categories.filter((c) => String(c.parent_id || "") === String(parentId || "") && (!activeOnly || c.is_active)); }
@@ -84,8 +151,9 @@
   }
   function populateFilters() {
     const rootSelect = $("#adm-root");
-    const selected = rootSelect.value;
-    rootSelect.innerHTML = '<option value="">All root categories</option>' + roots(false).map((r) => `<option value="${esc(r.id)}">${esc(r.name)}${r.is_active ? "" : " (inactive)"}</option>`).join("");
+    const selected = rootSelect.value || state.pendingRoot || "";
+    state.pendingRoot = "";
+    rootSelect.innerHTML = '<option value="">All categories</option>' + roots(false).map((r) => `<option value="${esc(r.id)}">${esc(r.name)}${r.is_active ? "" : " (inactive)"}</option>`).join("");
     if ([...rootSelect.options].some((o)=>o.value===selected)) rootSelect.value = selected;
   }
   function populateSupplierOptions() {
@@ -113,19 +181,21 @@
     const list = filteredProducts();
     const activeCount = state.products.filter((p)=>p.is_active).length;
     $("#cat-summary").textContent = `${activeCount} active · ${state.products.length} total · ${state.categories.filter((c)=>c.parent_id && c.is_active).length} active subcategories`;
+    renderStockChips();
+    if ($("#cat-sync")) $("#cat-sync").innerHTML = `<i class="is-live"></i>Live · ${state.products.length} products`;
     $("#adm-empty").hidden = list.length > 0;
     $("#adm-rows").innerHTML = list.map((p) => {
       const image = p.image_url || (Array.isArray(p.images) && p.images[0]?.url) || "";
-      return `<tr class="${p.is_active ? "" : "pro-row-inactive"}">
+      return `<tr class="${p.is_active ? "" : "pro-row-inactive"}" data-id="${esc(p.id)}">
         <td>${image ? `<img class="pro-thumb" src="${esc(image)}" alt="" loading="lazy">` : '<span class="pro-noimg"></span>'}</td>
         <td><strong>${esc(p.name)}</strong><small>${esc(p.sku || "No SKU")} · ${esc(p.brand || "No brand")}</small></td>
         <td><strong>${esc(p.category_name)}</strong><small>${esc(p.parent_category_name || "")}</small></td>
         <td>${esc(p.supplier_name || "—")}</td>
-        <td class="num"><strong>${pkr(p.price)}</strong>${p.old_price ? `<small><s>${pkr(p.old_price)}</s></small>` : ""}</td>
+        <td class="num" data-price-for="${esc(p.id)}"><span class="pro-price" title="Click to change the rate"><strong>${pkr(p.price)}</strong>${p.old_price ? `<small><s>${pkr(p.old_price)}</s></small>` : ""}</span></td>
         <td>${esc(p.unit)}</td>
-        <td>${esc(STOCK_LABELS[p.stock] || p.stock || "—")}</td>
+        <td><select class="pro-stock-select" data-stock-for="${esc(p.id)}" data-stock="${esc(p.stock)}" aria-label="Availability of ${esc(p.name)}">${Object.entries(STOCK_LABELS).map(([k, v]) => `<option value="${k}" ${k === p.stock ? "selected" : ""}>${v}</option>`).join("")}</select></td>
         <td><span class="pro-status ${p.is_active ? "is-active" : "is-inactive"}">${p.is_active ? "Active" : "Inactive"}</span></td>
-        <td><div class="pro-inline"><button class="pro-mini" type="button" data-edit-product="${esc(p.id)}">Edit</button><button class="pro-mini ${p.is_active ? "is-danger" : ""}" type="button" data-toggle-product="${esc(p.id)}">${p.is_active ? "Deactivate" : "Reactivate"}</button></div></td>
+        <td><div class="pro-inline"><button class="pro-mini" type="button" data-edit-product="${esc(p.id)}">Edit</button><button class="pro-mini" type="button" data-duplicate-product="${esc(p.id)}" title="Start a new product from this one">Duplicate</button><button class="pro-mini ${p.is_active ? "is-danger" : ""}" type="button" data-toggle-product="${esc(p.id)}">${p.is_active ? "Deactivate" : "Reactivate"}</button></div></td>
       </tr>`;
     }).join("");
   }
@@ -140,12 +210,13 @@
     if (categoryId && [...sub.options].some((o)=>o.value===String(categoryId))) sub.value = String(categoryId);
   }
 
-  function openProduct(product) {
-    state.currentProduct = product || null;
+  function openProduct(product, duplicate) {
+    if (duplicate && product) product = { ...product, id:"", sku:"", name:`${product.name} (copy)`, is_active:false };
+    state.currentProduct = product && product.id ? product : null;
     const form = $("#editor-form");
     form.reset();
-    $("#editor-title").textContent = product ? product.name : "New product";
-    $("#editor-mode").textContent = product ? `Product UUID ${product.id}` : "Create live product";
+    $("#editor-title").textContent = duplicate ? "New product from copy" : product ? product.name : "New product";
+    $("#editor-mode").textContent = duplicate ? "Copy · saved as a new, inactive product" : product ? `Product UUID ${product.id}` : "Create live product";
     const p = product || { quality:"A",stock:"in_stock",is_active:true,is_featured:false,display_order:0 };
     const values = {
       id:p.id || "", name:p.name || "", sku:p.sku || "", brand:p.brand || "", supplier_id:p.supplier_id || "", unit:p.unit || "",
@@ -164,6 +235,7 @@
     $("#save-state").textContent = "";
     $("#editor").classList.add("is-open");
     $("#editor").setAttribute("aria-hidden","false");
+    setTimeout(() => { const f = form.elements.name; if (f && !product) f.focus(); }, 300);
   }
   function closeProduct() {
     if (state.saving) return;
@@ -278,13 +350,7 @@
   }
 
   async function toggleProduct(product) {
-    const payload = {
-      id:product.id, sku:product.sku, category_id:product.category_id, supplier_id:product.supplier_id,
-      name:product.name, brand:product.brand, description:product.description, unit:product.unit, price:product.price,
-      old_price:product.old_price, price_min:product.price_min, price_max:product.price_max, stock:product.stock,
-      quality:product.quality, specifications:product.specifications || {}, tags:product.tags || [], is_featured:product.is_featured,
-      display_order:product.display_order, rating:product.rating, is_active:!product.is_active
-    };
+    const payload = productPayload(product, { is_active:!product.is_active });
     if (!global.confirm(`${product.is_active ? "Deactivate" : "Reactivate"} “${product.name}”?`)) return;
     try {
       await rpc("staff_save_catalogue_product", { p_product:payload, p_images:normalGallery(product.images,product.image_url,product.name) });
@@ -382,7 +448,14 @@
 
   function installEvents() {
     $$(".adm__navlink[data-view]").forEach((b)=>b.addEventListener("click",()=>setView(b.dataset.view)));
-    ["adm-search","adm-root","adm-stock","adm-active"].forEach((id)=>$("#"+id).addEventListener("input",renderProducts));
+    ["adm-search","adm-root","adm-stock","adm-active"].forEach((id)=>$("#"+id).addEventListener("input",()=>{ renderProducts(); if (id !== "adm-search") saveFilters(); }));
+    $('[data-chips-for="adm-stock"]').addEventListener("click",(e)=>{const c=e.target.closest("[data-chip]");if(!c)return;$("#adm-stock").value=c.dataset.chip;renderProducts();saveFilters();});
+    document.addEventListener("click",(e)=>{
+      const go=e.target.closest("[data-go-view]"); if(go) return setView(go.dataset.goView);
+      if(e.target.closest("[data-focus-search]")){ setView("catalogue"); const i=$("#adm-search"); i.focus(); i.select(); }
+    });
+    $("#adm-rows").addEventListener("change",(e)=>{const sel=e.target.closest("[data-stock-for]");if(!sel)return;const p=productById(sel.dataset.stockFor);if(!p||sel.value===p.stock)return;sel.dataset.stock=sel.value;quickSave(p,{stock:sel.value},"Availability");});
+    global.addEventListener("hashchange",()=>setView(global.location.hash.slice(1)||"catalogue",true));
     $("#new-product").addEventListener("click",()=>openProduct(null));
     $("#ed-root").addEventListener("change",()=>populateProductHierarchy($("#ed-root").value,""));
     $$("[data-close-editor]").forEach((b)=>b.addEventListener("click",closeProduct));
@@ -391,18 +464,34 @@
     $("#add-gallery-url").addEventListener("click",()=>{const input=$("#gallery-url");const url=input.value.trim();if(!/^https:\/\//i.test(url))return toast("Enter a valid HTTPS image URL.",true);if(state.gallery.length>=12)return toast("A product can have at most 12 images.",true);if(!state.gallery.some((x)=>x.url===url))state.gallery.push({url,alt:$("#editor-form").elements.name.value.trim()});input.value="";renderGallery();});
     $("#gallery-list").addEventListener("input",(e)=>{const card=e.target.closest("[data-gallery-index]");if(card&&e.target.matches("[data-gallery-alt]"))state.gallery[Number(card.dataset.galleryIndex)].alt=e.target.value;});
     $("#gallery-list").addEventListener("click",(e)=>{const card=e.target.closest("[data-gallery-index]");if(!card)return;const i=Number(card.dataset.galleryIndex);if(e.target.closest("[data-gallery-main]")){const [x]=state.gallery.splice(i,1);state.gallery.unshift(x);}else if(e.target.closest("[data-gallery-up]")&&i>0){[state.gallery[i-1],state.gallery[i]]=[state.gallery[i],state.gallery[i-1]];}else if(e.target.closest("[data-gallery-down]")&&i<state.gallery.length-1){[state.gallery[i+1],state.gallery[i]]=[state.gallery[i],state.gallery[i+1]];}else if(e.target.closest("[data-gallery-remove]")){state.gallery.splice(i,1);}else{return;}renderGallery();});
-    $("#adm-rows").addEventListener("click",(e)=>{const edit=e.target.closest("[data-edit-product]");if(edit)return openProduct(productById(edit.dataset.editProduct));const toggle=e.target.closest("[data-toggle-product]");if(toggle)return toggleProduct(productById(toggle.dataset.toggleProduct));});
+    $("#adm-rows").addEventListener("click",(e)=>{const price=e.target.closest("[data-price-for]");if(price)return editPrice(price);const dup=e.target.closest("[data-duplicate-product]");if(dup)return openProduct(productById(dup.dataset.duplicateProduct),true);if(e.target.closest("select,input"))return;const edit=e.target.closest("[data-edit-product]");if(edit)return openProduct(productById(edit.dataset.editProduct));const tr=e.target.closest("tr[data-id]");if(tr&&!e.target.closest("[data-toggle-product]"))return openProduct(productById(tr.dataset.id));const toggle=e.target.closest("[data-toggle-product]");if(toggle)return toggleProduct(productById(toggle.dataset.toggleProduct));});
     $("#new-root-category").addEventListener("click",()=>openCategory(null,null));
     $("#cat-cards").addEventListener("click",(e)=>{const edit=e.target.closest("[data-edit-category]");if(edit)return openCategory(categoryById(edit.dataset.editCategory));const add=e.target.closest("[data-new-subcategory]");if(add)return openCategory(null,add.dataset.newSubcategory);});
     $$("[data-close-category]").forEach((b)=>b.addEventListener("click",closeCategory));
     $("#save-category").addEventListener("click",saveCategory);$("#delete-category").addEventListener("click",deleteCategory);
     $("#export-xlsx").addEventListener("click",exportExcel);$("#import-xlsx").addEventListener("change",async(e)=>{const f=e.target.files?.[0];e.target.value="";if(!f)return;try{await handleImport(f);}catch(err){toast(err.message||"Workbook could not be read.",true);}});
     $("#admin-signout").addEventListener("click",async()=>{await client.auth.signOut();global.location.replace("admin-login.html");});
-    document.addEventListener("keydown",(e)=>{if(e.key==="Escape"){if($("#category-editor").classList.contains("is-open"))closeCategory();else closeProduct();}});
+    document.addEventListener("keydown",(e)=>{
+      const editorOpen=$("#editor").classList.contains("is-open"), catOpen=$("#category-editor").classList.contains("is-open");
+      if(e.key==="Escape"){if(catOpen)closeCategory();else closeProduct();return;}
+      if((e.metaKey||e.ctrlKey)&&(e.key.toLowerCase()==="s"||e.key==="Enter")&&(editorOpen||catOpen)){e.preventDefault();return editorOpen?saveProduct():saveCategory();}
+      if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==="k"){e.preventDefault();setView("catalogue");$("#adm-search").focus();$("#adm-search").select();return;}
+      const typing=/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);
+      if(typing||e.metaKey||e.ctrlKey||e.altKey||editorOpen||catOpen)return;
+      if(e.key==="/"){e.preventDefault();setView("catalogue");$("#adm-search").focus();return;}
+      if(e.key==="n"||e.key==="N"){e.preventDefault();return openProduct(null);}
+      if(/^[1-4]$/.test(e.key)){const b=$(`.adm__navlink[data-key="${e.key}"]`);if(b)setView(b.dataset.view);}
+    });
   }
 
   async function boot() {
-    try { installEvents(); await loadAll(); console.log("CKA CATALOGUE ADMIN: atomic console ready"); }
+    try {
+      restoreFilters();
+      setView(global.location.hash.slice(1) || "catalogue", true);
+      const who = runtime.user?.email || "Signed in";
+      if ($("#cat-user")) $("#cat-user").textContent = who;
+      if ($("#cat-avatar")) $("#cat-avatar").textContent = who.charAt(0).toUpperCase();
+      installEvents(); await loadAll(); console.log("CKA CATALOGUE ADMIN: atomic console ready"); }
     catch (err) { console.error("CKA CATALOGUE ADMIN LOAD FAILED",err); toast(err.message || "Catalogue could not load.",true); }
   }
   boot();

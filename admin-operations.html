@@ -10,7 +10,8 @@
 <link rel="stylesheet" href="assets/css/styles.css?v=20" />
 <link rel="stylesheet" href="assets/css/buildstruct.css?v=8" />
 <link rel="stylesheet" href="assets/css/admin.css?v=20" />
-<link rel="stylesheet" href="assets/css/admin-operations.css?v=1" />
+<link rel="stylesheet" href="assets/css/admin-operations.css?v=2" />
+<link rel="stylesheet" href="assets/css/admin-buildstruct.css?v=1" />
 </head>
 <body class="adm ops" style="visibility:hidden">
 
@@ -30,111 +31,140 @@
   <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
   <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
   <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 11.5a8.4 8.4 0 0 1-12.3 7.4L3 21l2.1-5.6A8.4 8.4 0 1 1 21 11.5z"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 6-10 7L2 6"/></symbol>
+  <symbol id="i-arrow-r" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
   <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01"/><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></symbol>
 </defs></svg>
 
 <div class="adm__shell">
   <aside class="adm__side">
-    <a class="adm__brand" href="index.html">
-      <img src="assets/img/logo-mark.png" alt="" width="200" height="200" />
-      <span class="brand__txt"><b>Buildstruct</b><i>Operations</i></span>
+    <a class="adm__brand" href="index.html" title="Open the website">
+      <img src="assets/brand/mark.svg" alt="" width="34" height="34" />
+      <span><b>THE BUILDSTRUCT</b><i>Admin</i></span>
     </a>
+    <div class="adm__switch" role="navigation" aria-label="Workspace">
+      <a class="is-on" href="admin-operations.html" aria-current="page">Operations</a>
+      <a href="admin.html">Catalogue</a>
+    </div>
+    <button class="adm__cmdbtn" type="button" data-palette><svg class="ic"><use href="#i-search"/></svg><span>Search everything</span><kbd>⌘K</kbd></button>
 
     <nav class="adm__nav" aria-label="Operations sections">
-      <button class="adm__navlink is-active" data-view="overview"><svg class="ic"><use href="#i-home"/></svg>Overview</button>
-      <button class="adm__navlink" data-view="quotes"><svg class="ic"><use href="#i-file"/></svg>Quotations <span class="ops__navcount" id="nav-quotes"></span></button>
-      <button class="adm__navlink" data-view="projects"><svg class="ic"><use href="#i-briefcase"/></svg>Projects <span class="ops__navcount" id="nav-projects"></span></button>
-      <button class="adm__navlink" data-view="inquiries"><svg class="ic"><use href="#i-inbox"/></svg>Inquiries <span class="ops__navcount" id="nav-inquiries"></span></button>
-      <button class="adm__navlink" data-view="applications"><svg class="ic"><use href="#i-users"/></svg>Supplier applications <span class="ops__navcount" id="nav-applications"></span></button>
-      <button class="adm__navlink" data-view="suppliers"><svg class="ic"><use href="#i-truck"/></svg>Suppliers</button>
-      <button class="adm__navlink" data-view="notifications"><svg class="ic"><use href="#i-bell"/></svg>Notifications <span class="ops__navcount" id="nav-notifications"></span></button>
-      <button class="adm__navlink" data-view="system"><svg class="ic"><use href="#i-activity"/></svg>System &amp; audit</button>
-      <a class="adm__navlink ops__nav-separator" href="admin.html"><svg class="ic"><use href="#i-box"/></svg>Catalogue manager</a>
+      <button class="adm__navlink is-active" data-view="overview" data-key="1"><svg class="ic"><use href="#i-home"/></svg>Overview</button>
+      <button class="adm__navlink" data-view="quotes" data-key="2"><svg class="ic"><use href="#i-file"/></svg>Quotations <span class="ops__navcount" id="nav-quotes"></span></button>
+      <button class="adm__navlink" data-view="projects" data-key="3"><svg class="ic"><use href="#i-briefcase"/></svg>Projects <span class="ops__navcount" id="nav-projects"></span></button>
+      <button class="adm__navlink" data-view="inquiries" data-key="4"><svg class="ic"><use href="#i-inbox"/></svg>Inquiries <span class="ops__navcount" id="nav-inquiries"></span></button>
+      <button class="adm__navlink" data-view="applications" data-key="5"><svg class="ic"><use href="#i-users"/></svg>Applications <span class="ops__navcount" id="nav-applications"></span></button>
+      <button class="adm__navlink" data-view="suppliers" data-key="6"><svg class="ic"><use href="#i-truck"/></svg>Suppliers</button>
+      <button class="adm__navlink" data-view="notifications" data-key="7"><svg class="ic"><use href="#i-bell"/></svg>Notifications <span class="ops__navcount" id="nav-notifications"></span></button>
+      <button class="adm__navlink" data-view="system" data-key="8"><svg class="ic"><use href="#i-activity"/></svg>System &amp; audit</button>
     </nav>
 
-    <p class="adm__mode">
-      <span class="chip chip--info">Live Supabase</span>
-      Workflow controls, RLS and audit rules are enforced by PostgreSQL.
-    </p>
+    <div class="adm__me">
+      <span class="adm__avatar" id="ops-avatar" aria-hidden="true">B</span>
+      <div><strong id="ops-user-name">Operations</strong><span id="ops-user-role">Checking access…</span></div>
+      <button class="adm__iconbtn" id="ops-signout" type="button" title="Sign out" aria-label="Sign out"><svg class="ic"><use href="#i-log-out"/></svg></button>
+    </div>
   </aside>
 
   <main class="adm__main ops__main">
     <header class="ops__topbar">
-      <div>
-        <strong id="ops-user-name">Operations Console</strong>
-        <span id="ops-user-role">Checking access…</span>
-      </div>
+      <button class="adm__menu" type="button" data-palette aria-label="Search"><svg class="ic"><use href="#i-search"/></svg></button>
+      <span class="ops__crumb" id="ops-crumb">Overview</span>
       <div class="ops__topacts">
-        <span class="ops__sync" id="ops-sync">Not synced yet</span>
-        <button class="btn btn--ghost btn--sm" id="ops-refresh"><svg class="ic"><use href="#i-refresh"/></svg>Refresh</button>
-        <button class="btn btn--ghost btn--sm" id="ops-signout"><svg class="ic"><use href="#i-log-out"/></svg>Sign out</button>
+        <span class="ops__sync" id="ops-sync"><i></i>Not synced yet</span>
+        <button class="adm__iconbtn" id="ops-refresh" type="button" title="Refresh (R)" aria-label="Refresh"><svg class="ic"><use href="#i-refresh"/></svg></button>
       </div>
     </header>
 
     <section class="adm__view is-active" data-view="overview">
-      <header class="adm__head">
-        <div><h1>Operations overview</h1><p>Live work queues, supplier readiness and backend health.</p></div>
-      </header>
-      <div class="ops__kpis" id="ops-kpis"></div>
-      <div class="ops__overview-grid">
-        <article class="adm__card ops__queue"><header><div><h3>Quotation queue</h3><p>Requests needing commercial action.</p></div><button class="ops__textbtn" data-open-view="quotes">Open quotations</button></header><div id="overview-quotes"></div></article>
-        <article class="adm__card ops__queue"><header><div><h3>Project queue</h3><p>Design, BOQ and delivery engagements.</p></div><button class="ops__textbtn" data-open-view="projects">Open projects</button></header><div id="overview-projects"></div></article>
-        <article class="adm__card ops__queue"><header><div><h3>Customer inquiries</h3><p>Unresolved contact requests.</p></div><button class="ops__textbtn" data-open-view="inquiries">Open inquiries</button></header><div id="overview-inquiries"></div></article>
-        <article class="adm__card ops__queue"><header><div><h3>Supplier onboarding</h3><p>Applications waiting for review.</p></div><button class="ops__textbtn" data-open-view="applications">Open applications</button></header><div id="overview-applications"></div></article>
+      <div class="ops-hero">
+        <div class="ops-hero__copy">
+          <p class="ops-hero__date" id="ops-date"></p>
+          <h1 id="ops-greeting">Good day.</h1>
+          <p class="ops-hero__sum" id="ops-today">Loading live work…</p>
+          <div class="ops-hero__legend" id="ops-legend"></div>
+        </div>
+        <div class="ops-hero__stage bs-stage" id="ops-stage" role="img" aria-label="3D: one building per work queue, one floor per open item; orange floors need action" data-queues="[]"></div>
       </div>
-      <div class="adm__cards ops__health-strip" id="overview-health"></div>
+
+      <div class="ops__kpis" id="ops-kpis"></div>
+
+      <div class="ops__overview-grid">
+        <article class="adm__card ops__queue ops__inbox">
+          <header><div><h3>Needs you now</h3><p>New and waiting items from every queue, oldest first.</p></div><span class="ops__muted" id="ops-inbox-count"></span></header>
+          <div id="ops-inbox"></div>
+        </article>
+        <article class="adm__card ops__queue">
+          <header><div><h3>Latest activity</h3><p>Recent changes by your team.</p></div><button class="ops__textbtn" data-open-view="system">Audit trail</button></header>
+          <div id="ops-activity"></div>
+        </article>
+      </div>
     </section>
 
     <section class="adm__view" data-view="quotes">
-      <header class="adm__head"><div><h1>Quotations</h1><p>Review customer requests, manage bidding, assignment and commercial status.</p></div></header>
+      <header class="adm__head"><div><h1>Quotations</h1><p>Customer baskets. Assign, open bidding, quote and confirm.</p></div></header>
       <div class="ops__toolbar">
-        <label class="adm__search"><svg class="ic"><use href="#i-search"/></svg><input class="input" id="quote-search" type="search" placeholder="Search reference, customer, phone or city" /></label>
-        <select class="select" id="quote-status"><option value="">All statuses</option><option>draft</option><option>submitted</option><option>bidding</option><option>quoted</option><option>confirmed</option><option>delivered</option><option>cancelled</option></select>
+        <label class="adm__search"><svg class="ic"><use href="#i-search"/></svg><input class="input" id="quote-search" type="search" placeholder="Reference, customer, phone or city" /></label>
+        <div class="ops__chips" data-chips-for="quote-status"></div>
+        <select class="select ops__hidden-select" id="quote-status" aria-label="Status"><option value="">All statuses</option><option>draft</option><option>submitted</option><option>bidding</option><option>quoted</option><option>confirmed</option><option>delivered</option><option>cancelled</option></select>
       </div>
-      <div class="adm__tablewrap"><table class="adm__table ops__table"><thead><tr><th>Reference</th><th>Customer</th><th>Delivery</th><th class="num">Subtotal</th><th>Status</th><th>Assigned</th><th></th></tr></thead><tbody id="quote-rows"></tbody></table><p class="adm__empty" id="quote-empty" hidden>No quotations found.</p></div>
+      <div class="adm__tablewrap"><table class="adm__table ops__table"><thead><tr><th>Reference</th><th>Customer</th><th>Delivery</th><th class="num">Subtotal</th><th>Status</th><th>Assigned</th><th></th></tr></thead><tbody id="quote-rows"></tbody></table><div class="adm__empty" id="quote-empty" hidden><b>No quotations here.</b><span>New baskets from the website appear instantly.</span></div></div>
     </section>
 
     <section class="adm__view" data-view="projects">
-      <header class="adm__head"><div><h1>Projects</h1><p>Control review, estimating, award and delivery progress.</p></div></header>
+      <header class="adm__head"><div><h1>Projects</h1><p>Posted projects. Review, estimate, award and deliver.</p></div></header>
       <div class="ops__toolbar">
-        <label class="adm__search"><svg class="ic"><use href="#i-search"/></svg><input class="input" id="project-search" type="search" placeholder="Search reference, client, project or location" /></label>
-        <select class="select" id="project-status"><option value="">All statuses</option><option>received</option><option>under_review</option><option>estimating</option><option>quoted</option><option>awarded</option><option>in_progress</option><option>completed</option><option>archived</option></select>
+        <label class="adm__search"><svg class="ic"><use href="#i-search"/></svg><input class="input" id="project-search" type="search" placeholder="Reference, client, project or location" /></label>
+        <div class="ops__chips" data-chips-for="project-status"></div>
+        <select class="select ops__hidden-select" id="project-status" aria-label="Status"><option value="">All statuses</option><option>received</option><option>under_review</option><option>estimating</option><option>quoted</option><option>awarded</option><option>in_progress</option><option>completed</option><option>archived</option></select>
       </div>
-      <div class="adm__tablewrap"><table class="adm__table ops__table"><thead><tr><th>Reference</th><th>Project</th><th>Client</th><th>Progress</th><th>Status</th><th>Assigned</th><th></th></tr></thead><tbody id="project-rows"></tbody></table><p class="adm__empty" id="project-empty" hidden>No projects found.</p></div>
+      <div class="adm__tablewrap"><table class="adm__table ops__table"><thead><tr><th>Reference</th><th>Project</th><th>Client</th><th>Progress</th><th>Status</th><th>Assigned</th><th></th></tr></thead><tbody id="project-rows"></tbody></table><div class="adm__empty" id="project-empty" hidden><b>No projects here.</b><span>Projects posted on the website land here as “received”.</span></div></div>
     </section>
 
     <section class="adm__view" data-view="inquiries">
-      <header class="adm__head"><div><h1>Inquiries</h1><p>Customer messages and follow-up status.</p></div></header>
-      <div class="ops__toolbar"><label class="adm__search"><svg class="ic"><use href="#i-search"/></svg><input class="input" id="inquiry-search" type="search" placeholder="Search name, email, phone or subject" /></label><select class="select" id="inquiry-status"><option value="">All inquiries</option><option value="open">Open</option><option value="handled">Handled</option></select></div>
-      <div class="adm__tablewrap"><table class="adm__table ops__table"><thead><tr><th>Contact</th><th>Subject</th><th>Source</th><th>Received</th><th>Status</th><th></th></tr></thead><tbody id="inquiry-rows"></tbody></table><p class="adm__empty" id="inquiry-empty" hidden>No inquiries found.</p></div>
+      <header class="adm__head"><div><h1>Inquiries</h1><p>Messages from the contact and design forms.</p></div></header>
+      <div class="ops__toolbar"><label class="adm__search"><svg class="ic"><use href="#i-search"/></svg><input class="input" id="inquiry-search" type="search" placeholder="Name, email, phone or subject" /></label><div class="ops__chips" data-chips-for="inquiry-status"></div><select class="select ops__hidden-select" id="inquiry-status" aria-label="Status"><option value="">All inquiries</option><option value="open">Open</option><option value="handled">Handled</option></select></div>
+      <div class="adm__tablewrap"><table class="adm__table ops__table"><thead><tr><th>Contact</th><th>Subject</th><th>Source</th><th>Received</th><th>Status</th><th></th></tr></thead><tbody id="inquiry-rows"></tbody></table><div class="adm__empty" id="inquiry-empty" hidden><b>Inbox zero.</b><span>Nothing waiting for a reply.</span></div></div>
     </section>
 
     <section class="adm__view" data-view="applications">
-      <header class="adm__head"><div><h1>Supplier applications</h1><p>Review onboarding submissions and promote approved businesses into the supplier registry.</p></div></header>
-      <div class="ops__toolbar"><label class="adm__search"><svg class="ic"><use href="#i-search"/></svg><input class="input" id="application-search" type="search" placeholder="Search reference, business, contact or city" /></label><select class="select" id="application-status"><option value="">All statuses</option><option>received</option><option>under_review</option><option>approved</option><option>rejected</option></select></div>
-      <div class="adm__tablewrap"><table class="adm__table ops__table"><thead><tr><th>Reference</th><th>Business</th><th>Category</th><th>Location</th><th>Status</th><th>Submitted</th><th></th></tr></thead><tbody id="application-rows"></tbody></table><p class="adm__empty" id="application-empty" hidden>No supplier applications found.</p></div>
+      <header class="adm__head"><div><h1>Supplier applications</h1><p>Approve a business to add it to the supplier registry.</p></div></header>
+      <div class="ops__toolbar"><label class="adm__search"><svg class="ic"><use href="#i-search"/></svg><input class="input" id="application-search" type="search" placeholder="Reference, business, contact or city" /></label><div class="ops__chips" data-chips-for="application-status"></div><select class="select ops__hidden-select" id="application-status" aria-label="Status"><option value="">All statuses</option><option>received</option><option>under_review</option><option>approved</option><option>rejected</option></select></div>
+      <div class="adm__tablewrap"><table class="adm__table ops__table"><thead><tr><th>Reference</th><th>Business</th><th>Category</th><th>Location</th><th>Status</th><th>Submitted</th><th></th></tr></thead><tbody id="application-rows"></tbody></table><div class="adm__empty" id="application-empty" hidden><b>No applications here.</b><span>Registrations from the Suppliers page arrive here.</span></div></div>
     </section>
 
     <section class="adm__view" data-view="suppliers">
-      <header class="adm__head"><div><h1>Supplier registry</h1><p>Verification, reliability and account-link readiness for approved suppliers.</p></div></header>
-      <div class="ops__toolbar"><label class="adm__search"><svg class="ic"><use href="#i-search"/></svg><input class="input" id="supplier-search" type="search" placeholder="Search company, contact, city or email" /></label><select class="select" id="supplier-status"><option value="">All suppliers</option><option value="verified">Verified</option><option value="unverified">Unverified</option><option value="linked">Login linked</option><option value="unlinked">No login</option></select></div>
-      <div class="adm__tablewrap"><table class="adm__table ops__table"><thead><tr><th>Company</th><th>Contact</th><th>City</th><th>Reliability</th><th>Verification</th><th>Account</th><th></th></tr></thead><tbody id="supplier-rows"></tbody></table><p class="adm__empty" id="supplier-empty" hidden>No suppliers found.</p></div>
+      <header class="adm__head"><div><h1>Suppliers</h1><p>Verification, reliability and portal logins.</p></div></header>
+      <div class="ops__toolbar"><label class="adm__search"><svg class="ic"><use href="#i-search"/></svg><input class="input" id="supplier-search" type="search" placeholder="Company, contact, city or email" /></label><div class="ops__chips" data-chips-for="supplier-status"></div><select class="select ops__hidden-select" id="supplier-status" aria-label="Filter"><option value="">All suppliers</option><option value="verified">Verified</option><option value="unverified">Unverified</option><option value="linked">Login linked</option><option value="unlinked">No login</option></select></div>
+      <div class="adm__tablewrap"><table class="adm__table ops__table"><thead><tr><th>Company</th><th>Contact</th><th>City</th><th>Reliability</th><th>Verification</th><th>Account</th><th></th></tr></thead><tbody id="supplier-rows"></tbody></table><div class="adm__empty" id="supplier-empty" hidden><b>No suppliers match.</b><span>Try another filter.</span></div></div>
     </section>
 
     <section class="adm__view" data-view="notifications">
-      <header class="adm__head"><div><h1>Notifications</h1><p>In-app operational notifications generated by backend events.</p></div><button class="btn btn--ghost btn--sm" id="mark-all-visible-read">Mark visible as read</button></header>
-      <div class="adm__tablewrap"><table class="adm__table ops__table"><thead><tr><th>Event</th><th>Message</th><th>Recipient</th><th>Created</th><th>Status</th><th></th></tr></thead><tbody id="notification-rows"></tbody></table><p class="adm__empty" id="notification-empty" hidden>No notifications yet.</p></div>
+      <header class="adm__head"><div><h1>Notifications</h1><p>Events from the backend, newest first.</p></div><button class="btn btn--ghost btn--sm" id="mark-all-visible-read">Mark all read</button></header>
+      <div class="adm__tablewrap"><table class="adm__table ops__table"><thead><tr><th>Event</th><th>Message</th><th>Recipient</th><th>Created</th><th>Status</th><th></th></tr></thead><tbody id="notification-rows"></tbody></table><div class="adm__empty" id="notification-empty" hidden><b>All caught up.</b><span>No notifications yet.</span></div></div>
     </section>
 
     <section class="adm__view" data-view="system">
-      <header class="adm__head"><div><h1>System &amp; audit</h1><p>Operational health, delivery outbox and immutable staff activity history.</p></div><button class="btn btn--ghost btn--sm" id="run-maintenance"><svg class="ic"><use href="#i-refresh"/></svg>Run safe maintenance</button></header>
+      <header class="adm__head"><div><h1>System &amp; audit</h1><p>Backend health, the email outbox and every staff change.</p></div><button class="btn btn--ghost btn--sm" id="run-maintenance"><svg class="ic"><use href="#i-refresh"/></svg>Run safe maintenance</button></header>
       <div class="ops__kpis" id="system-health"></div>
+      <div class="adm__cards ops__health-strip" id="overview-health"></div>
       <div class="ops__system-grid">
-        <article class="adm__card adm__card--wide"><header class="ops__cardhead"><div><h3>Notification outbox</h3><p>Provider-neutral delivery queue. Browser users cannot lease or acknowledge jobs.</p></div><div id="outbox-summary"></div></header><div class="adm__tablewrap ops__inner-table"><table class="adm__table"><thead><tr><th>Channel</th><th>Recipient</th><th>Template</th><th>Status</th><th>Attempts</th><th>Created</th></tr></thead><tbody id="outbox-rows"></tbody></table></div></article>
-        <article class="adm__card adm__card--wide"><header class="ops__cardhead"><div><h3>Audit trail</h3><p>Recent database mutations captured for staff review.</p></div></header><div class="adm__tablewrap ops__inner-table"><table class="adm__table"><thead><tr><th>Time</th><th>Actor</th><th>Action</th><th>Entity</th><th>Entity ID</th></tr></thead><tbody id="audit-rows"></tbody></table></div></article>
+        <article class="adm__card adm__card--wide"><header class="ops__cardhead"><div><h3>Notification outbox</h3><p>Queued emails and messages. Delivery runs on the server.</p></div><div id="outbox-summary"></div></header><div class="adm__tablewrap ops__inner-table"><table class="adm__table"><thead><tr><th>Channel</th><th>Recipient</th><th>Template</th><th>Status</th><th>Attempts</th><th>Created</th></tr></thead><tbody id="outbox-rows"></tbody></table></div></article>
+        <article class="adm__card adm__card--wide"><header class="ops__cardhead"><div><h3>Audit trail</h3><p>Recent database changes by staff.</p></div></header><div class="adm__tablewrap ops__inner-table"><table class="adm__table"><thead><tr><th>Time</th><th>Actor</th><th>Action</th><th>Entity</th><th>Entity ID</th></tr></thead><tbody id="audit-rows"></tbody></table></div></article>
       </div>
     </section>
   </main>
+</div>
+
+<div class="pal" id="palette" aria-hidden="true">
+  <div class="pal__overlay" data-close-palette></div>
+  <div class="pal__box" role="dialog" aria-modal="true" aria-label="Search everything">
+    <label class="pal__input"><svg class="ic"><use href="#i-search"/></svg><input id="palette-input" type="text" placeholder="Search references, customers, suppliers, or type a page" autocomplete="off" spellcheck="false" /><kbd>esc</kbd></label>
+    <ul class="pal__list" id="palette-list" role="listbox"></ul>
+    <p class="pal__foot"><span><kbd>↑</kbd><kbd>↓</kbd> move</span><span><kbd>↵</kbd> open</span><span><kbd>1</kbd>–<kbd>8</kbd> pages</span><span><kbd>/</kbd> filter list</span><span><kbd>R</kbd> refresh</span></p>
+  </div>
 </div>
 
 <div class="adm__drawer-wrap" id="ops-drawer" aria-hidden="true">
@@ -152,6 +182,7 @@
 <script src="assets/js/data.js?v=20"></script>
 <script src="assets/js/store.js?v=25"></script>
 <script src="assets/js/backend-api.js?v=2"></script>
-<script src="assets/js/admin-operations.js?v=1"></script>
+<script src="assets/js/admin-operations.js?v=2"></script>
+<script type="module" src="assets/js/three-scenes.js?v=10"></script>
 </body>
 </html>

@@ -1639,6 +1639,92 @@ function contactScene(stage) {
   stage.classList.add("is-live"); l.start();
 }
 
+
+/* ─────────────── 14 · admin ─────────────── */
+/* operations overview: one small building per work queue. Each open item
+   is a floor; items that need action now are orange. Floors drop in or
+   lift away when the live counts change ("ops:queues" event). */
+function queueSkylineScene(stage) {
+  const { renderer, scene, camera } = lightStage(stage, 26);
+  const model = new THREE.Group(); scene.add(model);
+  const white = paper(0xf6f6f7), grey = paper(0xe4e4e8), hotMat = paper(ORANGE, 0.55);
+  const N = 4, GAP = 2.05, W = 1.2, D = 1.2, FH = 0.42, MAXF = 12;
+  _B(model, N * GAP + 0.6, 0.12, D + 1.3, 0, 0, 0, grey, 0.3);
+  const lots = [];
+  for (let i = 0; i < N; i++) {
+    const x = (i - (N - 1) / 2) * GAP;
+    const lot = new THREE.Group(); lot.position.set(x, 0.12, 0); model.add(lot);
+    // footprint outline, visible when a queue is empty
+    const r = [[-W / 2, -D / 2], [W / 2, -D / 2], [W / 2, D / 2], [-W / 2, D / 2]];
+    const pts = []; r.forEach((p, k) => { const q = r[(k + 1) % 4]; pts.push(new THREE.Vector3(p[0], 0.01, p[1]), new THREE.Vector3(q[0], 0.01, q[1])); });
+    lot.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), edgeMat(_ink, 0.35)));
+    lots.push({ lot, floors: [] });
+  }
+  const floorGeo = new THREE.BoxGeometry(W, FH - 0.04, D);
+  const makeFloor = (hot) => {
+    const f = block(floorGeo, hot ? hotMat : white, hot ? 0x7a2400 : _ink, hot ? 0.5 : 0.75);
+    const band = new THREE.Mesh(new THREE.BoxGeometry(W * 0.82, (FH - 0.04) * 0.42, 0.02), paper(0x2a2a2e, 0.3));
+    band.position.set(0, 0, D / 2 + 0.011); f.add(band);
+    const band2 = band.clone(); band2.rotation.y = Math.PI / 2; band2.position.set(W / 2 + 0.011, 0, 0); f.add(band2);
+    return f;
+  };
+  const ease = (t) => 1 - Math.pow(1 - t, 3);
+  let clock = 0;
+  const apply = (queues) => {
+    (queues || []).slice(0, N).forEach((q, i) => {
+      const L = lots[i]; if (!L) return;
+      const total = Math.min(MAXF, Math.max(0, Number(q.total) || 0));
+      const hot = Math.min(total, Math.max(0, Number(q.hot) || 0));
+      L.floors.forEach((f) => {
+        if (f.leaving != null) return;
+        if (f.k > total) { f.leaving = clock; return; }
+        const wantHot = f.k > total - hot;
+        if (f.hot !== wantHot) {
+          f.hot = wantHot;
+          f.obj.children[0].material = wantHot ? hotMat : white;
+          f.obj.children[1].material = edgeMat(wantHot ? 0x7a2400 : _ink, wantHot ? 0.5 : 0.75);
+        }
+      });
+      let n = 0;
+      for (let k = 1; k <= total; k++) {
+        if (L.floors.some((f) => f.k === k && f.leaving == null)) continue;
+        const wantHot = k > total - hot;
+        const obj = makeFloor(wantHot); obj.visible = false; L.lot.add(obj);
+        L.floors.push({ k, hot: wantHot, obj, born: clock + 0.15 + n++ * 0.07 + i * 0.06, leaving: null });
+      }
+    });
+  };
+  const read = () => { try { return JSON.parse(stage.dataset.queues || "[]"); } catch (_) { return []; } };
+  apply(read());
+  window.addEventListener("ops:queues", (e) => apply(e.detail));
+  const drag = dragRotate(renderer.domElement);
+  const tick = (dt) => {
+    clock += reduced ? 10 : dt;
+    lots.forEach((L) => {
+      L.floors = L.floors.filter((f) => {
+        const y = (f.k - 1) * FH + FH / 2;
+        if (f.leaving != null) {
+          const k = Math.min(1, (clock - f.leaving) / 0.5);
+          f.obj.position.y = y + ease(k) * 0.8; f.obj.scale.setScalar(Math.max(0.001, 1 - ease(k)));
+          if (k >= 1) { L.lot.remove(f.obj); return false; }
+          return true;
+        }
+        const k = Math.max(0, Math.min(1, (clock - f.born) / 0.9));
+        f.obj.visible = k > 0;
+        f.obj.position.y = y + (1 - ease(k)) * 1.4;
+        f.obj.scale.y = Math.max(0.001, Math.min(1, k * 2));
+        return true;
+      });
+    });
+    model.rotation.y = -0.18 + Math.sin(clock * 0.2) * 0.06 + drag.step(dt, 0);
+    const d = 11.6 * Math.max(1, 1.65 / (camera.aspect || 1.65));
+    camera.position.set(d * 0.32, d * 0.42, d * 0.86);
+    camera.lookAt(0, 1.15, 0);
+  };
+  const l = loop(stage, renderer, scene, camera, tick);
+  stage.classList.add("is-live"); l.start();
+}
+
 if (webglOK() && !window.__noAutoScenes) {
   const run = (id, fn, ...args) => {
     const el = document.getElementById(id);
@@ -1661,6 +1747,8 @@ if (webglOK() && !window.__noAutoScenes) {
   run("supply-depot", depotScene);
   run("rates-stage", ratesScene);
   run("tender-stage", tenderScene);
+  run("ops-stage", queueSkylineScene);
+  run("cat-stage", materialsScene, []);
   run("contact-stage", contactScene);
   run("design-stage", designStudioScene, () => (document.getElementById("design-grid") || {}).dataset?.active);
 }
