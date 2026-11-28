@@ -9,6 +9,7 @@
    6–9. #svc-*     — construction service tabs: site, design, online, extras.
    10. #card-*     — materials page stage cards, built from the homepage materials.
    11. #design-stage — design studio viewer, one model per design service.
+   12. #supply-net, #supply-depot, #rates-stage — suppliers and daily updates.
    White "architectural model" surfaces with black edges, one orange element.
    Renders only while on screen; static frame for reduced motion. */
 import * as THREE from "../vendor/three.module.min.js";
@@ -1246,6 +1247,232 @@ export function designStudioScene(stage, getId) {
   l.start();
 }
 
+
+/* ─────────────── 12 · suppliers + daily updates ─────────────── */
+const _ink = 0x111111;
+function _B(parent, w, h, d, x, y, z, mat, eo = 0.75) {
+  const isAcc = mat.color && mat.color.getHex() === ORANGE;
+  const b = block(new THREE.BoxGeometry(w, h, d), mat, isAcc ? 0x7a2400 : _ink, isAcc ? 0.5 : eo);
+  b.position.set(x, y + h / 2, z); parent.add(b); return b;
+}
+export function basinModel() {
+  const steel = new THREE.MeshStandardMaterial({ color: 0x9a9aa0, roughness: 0.32, metalness: 0.75 });
+  const basin = new THREE.Group();
+  const prof = [[0, -0.36], [0.42, -0.36], [0.7, -0.14], [0.86, 0.16], [0.86, 0.22], [0.78, 0.22], [0.66, -0.06], [0.4, -0.27], [0, -0.27]]
+    .map(([x, y]) => new THREE.Vector2(x, y));
+  basin.add(new THREE.Mesh(new THREE.LatheGeometry(prof, 48), paper(0xfafafa, 0.25)));
+  const tapPath = new THREE.CurvePath();
+  tapPath.add(new THREE.LineCurve3(new THREE.Vector3(0, 0.2, -0.8), new THREE.Vector3(0, 0.55, -0.8)));
+  tapPath.add(new THREE.QuadraticBezierCurve3(new THREE.Vector3(0, 0.55, -0.8), new THREE.Vector3(0, 0.72, -0.8), new THREE.Vector3(0, 0.72, -0.55)));
+  tapPath.add(new THREE.LineCurve3(new THREE.Vector3(0, 0.72, -0.55), new THREE.Vector3(0, 0.66, -0.4)));
+  basin.add(new THREE.Mesh(new THREE.TubeGeometry(tapPath, 40, 0.06, 14, false), steel));
+  return basin;
+}
+export function tinModel() {
+  const steel = new THREE.MeshStandardMaterial({ color: 0x9a9aa0, roughness: 0.32, metalness: 0.75 });
+  const tin = new THREE.Group();
+  tin.add(new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.66, 40), paper(0xe9e9ec, 0.8)));
+  const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.43, 0.43, 0.06, 40), paper(ORANGE, 0.5)); lid.position.y = 0.36; tin.add(lid);
+  const handle = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.018, 8, 40, Math.PI), steel); handle.position.y = 0.36; handle.rotation.set(-1.25, 0.3, 0); tin.add(handle);
+  tin.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  return tin;
+}
+/* a depot shed with a roller door and pallets */
+export function warehouseModel(accentDoor = false) {
+  const g = new THREE.Group(), white = paper(0xf4f4f6, 0.85), grey = paper(0xe2e2e6);
+  _B(g, 2.6, 1.1, 1.8, 0, 0, 0, white);
+  const roof = new THREE.Shape(); roof.moveTo(-1.4, 0); roof.lineTo(1.4, 0); roof.lineTo(0, 0.45); roof.closePath();
+  const rg = new THREE.ExtrudeGeometry(roof, { depth: 1.95, bevelEnabled: false }); rg.translate(0, 0, -0.975);
+  const r = block(rg, grey, _ink, 0.6); r.position.y = 1.1; g.add(r);
+  _B(g, 1.0, 0.8, 0.04, 0.4, 0, 0.91, accentDoor ? paper(ORANGE, 0.5) : paper(0x2c2c30, 0.4), 0.6);
+  const lines = []; for (let y = 0.1; y < 0.8; y += 0.1) lines.push(new THREE.Vector3(-0.1, y, 0.935), new THREE.Vector3(0.9, y, 0.935));
+  g.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(lines), edgeMat(_ink, accentDoor ? 0.2 : 0.4)));
+  _B(g, 0.45, 0.3, 0.45, -0.8, 0, 1.25, grey, 0.5); _B(g, 0.45, 0.3, 0.45, -0.8, 0.3, 1.25, grey, 0.5);
+  return g;
+}
+/* a flatbed truck facing +x */
+export function truckModel(cabAccent = true) {
+  const g = new THREE.Group(), white = paper(0xf4f4f6, 0.85), dark = paper(0x1a1a1c, 0.5);
+  _B(g, 1.9, 0.12, 0.8, -0.25, 0.22, 0, white, 0.6);
+  _B(g, 0.6, 0.6, 0.78, 0.95, 0.22, 0, cabAccent ? paper(ORANGE, 0.5) : white);
+  _B(g, 0.04, 0.24, 0.6, 1.26, 0.5, 0, paper(0x2c2c30, 0.35), 0.5);
+  _B(g, 1.2, 0.36, 0.7, -0.45, 0.34, 0, paper(0xe2e2e6), 0.6);
+  [[-0.85, 0.42], [-0.85, -0.42], [0.95, 0.42], [0.95, -0.42], [-0.35, 0.42], [-0.35, -0.42]].forEach(([x, z]) => {
+    const w = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.12, 24), dark); w.rotation.x = Math.PI / 2; w.position.set(x, 0.17, z); w.castShadow = true; g.add(w);
+  });
+  return g;
+}
+/* a slab being cured under ponded water */
+function curingModel() {
+  const g = new THREE.Group();
+  _B(g, 3.0, 0.22, 2.2, 0, 0, 0, paper(0xd9d9dd, 0.95), 0.6);
+  _B(g, 3.0, 0.08, 0.06, 0, 0.22, -1.07, paper(0xe2e2e6), 0.5); _B(g, 3.0, 0.08, 0.06, 0, 0.22, 1.07, paper(0xe2e2e6), 0.5);
+  _B(g, 0.06, 0.08, 2.2, -1.47, 0.22, 0, paper(0xe2e2e6), 0.5); _B(g, 0.06, 0.08, 2.2, 1.47, 0.22, 0, paper(0xe2e2e6), 0.5);
+  const water = new THREE.Mesh(new THREE.BoxGeometry(2.88, 0.04, 2.08), new THREE.MeshStandardMaterial({ color: 0x8e8e93, roughness: 0.1, metalness: 0.2, transparent: true, opacity: 0.55 }));
+  water.position.y = 0.25; g.add(water);
+  const hose = new THREE.CurvePath();
+  hose.add(new THREE.CubicBezierCurve3(new THREE.Vector3(2.2, 0.06, 1.2), new THREE.Vector3(1.9, 0.06, 0.2), new THREE.Vector3(2.0, 0.5, -0.4), new THREE.Vector3(1.3, 0.5, -0.5)));
+  const hm = new THREE.Mesh(new THREE.TubeGeometry(hose, 40, 0.05, 10, false), paper(0x1a1a1c, 0.5)); hm.castShadow = true; g.add(hm);
+  const noz = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.05, 0.22, 16), paper(ORANGE, 0.5)); noz.rotation.z = Math.PI / 2; noz.position.set(1.2, 0.5, -0.5); g.add(noz);
+  return g;
+}
+
+/* static models for card images (rendered once to PNG) */
+export function thumbModel(key) {
+  const [cement, rebar, bricks, elbow, tiles] = materialModels();
+  const g = new THREE.Group();
+  const put = (o, x, y, z, s = 1, ry = 0) => { o.position.set(x, y, z); o.scale.setScalar(s); o.rotation.y = ry; g.add(o); return o; };
+  let dist = 7.5, lookY = 0.2;
+  switch (key) {
+    case "cement-steel": put(cement, -0.9, 0.3, -0.2, 1, 0.5); put(rebar, 0.9, 0.35, 0.4, 0.7, -0.6); dist = 8; break;
+    case "bricks": put(bricks, 0, 0.35, 0, 1.2, -0.3); dist = 6.5; break;
+    case "finish": put(tiles, -1.1, 0.3, 0, 1, 0.3); put(basinModel(), 0.9, 0.37, -0.1, 0.9); dist = 8; break;
+    case "steel": put(rebar, 0, 0.45, 0, 1, -0.5); dist = 6.5; break;
+    case "plumb": put(elbow, 0, 0.75, 0, 1.1, -0.4); dist = 6.5; lookY = 0.5; break;
+    case "paint": put(tinModel(), -0.4, 0.33, 0, 1.15); { const t2 = tinModel(); put(t2, 0.65, 0.3, 0.35, 0.9, 1); } dist = 6; lookY = 0.3; break;
+    case "price": put(cement, 0, 0.3, 0, 1.2, 0.4); dist = 6.5; break;
+    case "market": put(rebar, 0, 0.45, 0, 1, -0.5); dist = 6.5; break;
+    case "supplier": put(warehouseModel(), -0.5, 0, -0.3, 0.9); put(truckModel(), 1.1, 0, 0.9, 0.7, 0.4); dist = 8; lookY = 0.4; break;
+    case "material": put(elbow, 0, 0.75, 0, 1.1, -0.4); dist = 6.5; lookY = 0.5; break;
+    case "tip": put(curingModel(), 0, 0, 0, 1, 0.2); dist = 8; lookY = 0; break;
+    case "design": { const m = designModel("exterior"); put(m.group, 0, 0, 0, 0.8); dist = 9; lookY = 0.7; break; }
+    case "project": { const m = designModel("structural"); put(m.group, 0, 0, 0, 0.85); dist = 9; lookY = 0.9; break; }
+    case "announcement": put(truckModel(), 0, 0, 0, 1.3, 0.2); dist = 7; lookY = 0.4; break;
+  }
+  return { group: g, dist, lookY };
+}
+
+function lightStage(stage, fov = 28) {
+  const renderer = makeRenderer(stage);
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(fov, 1, 0.1, 100);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0xd9d9de, 1.6));
+  const sun = new THREE.DirectionalLight(0xffffff, 2.1);
+  sun.position.set(5, 11, 7); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
+  Object.assign(sun.shadow.camera, { left: -8, right: 8, top: 8, bottom: -8, near: 1, far: 30 });
+  sun.shadow.radius = 5; sun.shadow.bias = -0.0008; scene.add(sun);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.ShadowMaterial({ opacity: 0.1 }));
+  ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+  return { renderer, scene, camera };
+}
+
+/* suppliers hero: depots around a site, trucks running the routes */
+function networkScene(stage) {
+  const { renderer, scene, camera } = lightStage(stage);
+  const model = new THREE.Group(); scene.add(model);
+  const site = new THREE.Group(); model.add(site);
+  const fr = designModel("construction-dwg"); fr.group.scale.setScalar(0.5); site.add(fr.group);
+  const depots = [[-4.2, -1.6], [-3.4, 2.2], [0.4, -3.4], [3.8, -1.8], [3.6, 2.4]];
+  const trucks = [];
+  const routes = [];
+  depots.forEach(([x, z], i) => {
+    const w = warehouseModel(false); w.scale.setScalar(0.55); w.position.set(x, 0, z); w.rotation.y = Math.atan2(-x, -z) ; model.add(w);
+    const a = new THREE.Vector3(x * 0.82, 0.02, z * 0.82), b = new THREE.Vector3(x * 0.25, 0.02, z * 0.25);
+    const mid = a.clone().lerp(b, 0.5).add(new THREE.Vector3(-z * 0.12, 0, x * 0.12));
+    const curve = new THREE.QuadraticBezierCurve3(a, mid, b);
+    routes.push(curve);
+    const pts = curve.getPoints(40); const seg = [];
+    for (let k = 0; k < pts.length - 1; k += 2) seg.push(pts[k], pts[k + 1]);
+    model.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(seg), edgeMat(_ink, 0.35)));
+    const t = truckModel(i === 0); t.scale.setScalar(0.32); model.add(t); trucks.push(t);
+  });
+  const drag = dragRotate(renderer.domElement);
+  const tick = (dt, now) => {
+    const t = reduced ? 2 : now;
+    fr.tick(t);
+    trucks.forEach((tr, i) => {
+      const u = ((t * 0.12 + i * 0.21) % 1), k = u < 0.5 ? u * 2 : 2 - u * 2;   // there and back
+      const c = routes[i], p = c.getPoint(smooth(k)), q = c.getPoint(Math.min(1, smooth(k) + 0.01));
+      tr.position.copy(p);
+      const dir = u < 0.5 ? q.clone().sub(p) : p.clone().sub(q);
+      tr.rotation.y = Math.atan2(-dir.z, dir.x);
+    });
+    model.rotation.y = 0.3 + drag.step(dt, 0.06);
+    const d = camera.aspect < 1 ? 24 : camera.aspect < 1.3 ? 19.5 : 16.5;
+    camera.position.set(d * 0.5, d * 0.62, d * 0.62);
+    camera.lookAt(0, 0, 0);
+  };
+  const l = loop(stage, renderer, scene, camera, tick);
+  stage.classList.add("is-live"); l.start();
+}
+
+/* "for suppliers": a truck leaving the depot, loaded */
+function depotScene(stage) {
+  const { renderer, scene, camera } = lightStage(stage);
+  const model = new THREE.Group(); scene.add(model);
+  const w = warehouseModel(false); w.scale.setScalar(1.15); w.position.set(-1.3, 0, -0.7); model.add(w);
+  const truck = truckModel(true); model.add(truck);
+  const pal = _B(model, 0.5, 0.3, 0.5, 0, 0, 0, paper(0xe2e2e6), 0.5);
+  const badge = new THREE.Group(); model.add(badge);
+  const shield = new THREE.Shape();
+  shield.moveTo(0, 0.5); shield.quadraticCurveTo(0.25, 0.42, 0.42, 0.42); shield.lineTo(0.42, 0.05); shield.quadraticCurveTo(0.42, -0.35, 0, -0.55);
+  shield.quadraticCurveTo(-0.42, -0.35, -0.42, 0.05); shield.lineTo(-0.42, 0.42); shield.quadraticCurveTo(-0.25, 0.42, 0, 0.5);
+  const sg = new THREE.ExtrudeGeometry(shield, { depth: 0.12, bevelEnabled: true, bevelSize: 0.03, bevelThickness: 0.03, bevelSegments: 2 });
+  const sh = new THREE.Mesh(sg, paper(0x1a1a1c, 0.4)); sh.castShadow = true; badge.add(sh);
+  const tick = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(-0.2, 0, 0.17), new THREE.Vector3(-0.05, -0.15, 0.17), new THREE.Vector3(0.22, 0.17, 0.17)]), 20, 0.045, 8, false), paper(ORANGE, 0.5));
+  badge.add(tick);
+  badge.position.set(-1.3, 3.0, -0.4);
+  const drag = dragRotate(renderer.domElement);
+  const T = 7;
+  const tk = (dt, now) => {
+    const t = reduced ? 2.5 : now, u = (t % T) / T;
+    // pallet rides out of the door onto the truck; the truck leaves, then a fresh one pulls in
+    const load = seg(u, 0.05, 0.3), go = seg(u, 0.4, 0.75), shrink = seg(u, 0.66, 0.76), appear = seg(u, 0.84, 1);
+    const out = u >= 0.8;
+    const sc = out ? Math.max(0.001, appear) : Math.max(0.001, 1 - shrink);
+    truck.position.set(out ? 1.1 : 1.1 + go * 2.6, 0, 0.9); truck.scale.setScalar(sc);
+    pal.visible = !out;
+    pal.position.set(-0.85 + load * 1.6 + go * 2.6, load * 0.34, 0.9); pal.scale.setScalar(u > 0.6 ? sc : 1);
+    badge.rotation.y = t * 0.8; badge.position.y = 3.0 + Math.sin(t * 1.4) * 0.08;
+    model.rotation.y = 0.35 + drag.step(dt, 0.08);
+    const d = camera.aspect < 1 ? 17 : 14;
+    camera.position.set(1.0 + d * 0.55, 1.4 + d * 0.36, d * 0.78);
+    camera.lookAt(1.0, 1.3, 0);
+  };
+  const l = loop(stage, renderer, scene, camera, tk);
+  stage.classList.add("is-live"); l.start();
+}
+
+/* updates hero: today's rates as bars, each topped by its material */
+function ratesScene(stage) {
+  const { renderer, scene, camera } = lightStage(stage, 26);
+  const model = new THREE.Group(); scene.add(model);
+  const [cement, rebar, bricks, elbow, tiles] = materialModels();
+  const tops = [cement, rebar, bricks, elbow, tiles];
+  const base = _B(model, 8.2, 0.12, 2.2, 0, 0, 0, paper(0xe2e2e6), 0.4);
+  const grid = [];
+  for (let y = 1; y <= 4; y++) grid.push(new THREE.Vector3(-4.1, y, -1.1), new THREE.Vector3(4.1, y, -1.1));
+  model.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(grid), edgeMat(_ink, 0.12)));
+  const bars = tops.map((top, i) => {
+    const x = -3.2 + i * 1.6;
+    const mat = paper(i === 0 ? ORANGE : 0xf4f4f6, i === 0 ? 0.5 : 0.85);
+    const bar = block(new THREE.BoxGeometry(0.9, 1, 0.9), mat, i === 0 ? 0x7a2400 : _ink, i === 0 ? 0.5 : 0.7);
+    bar.position.set(x, 0.12, 0); model.add(bar);
+    top.scale.setScalar(0.42); model.add(top);
+    return { bar, top, x, h: 1.5 + i * 0.4, target: 2, phase: i * 0.9 };
+  });
+  const drag = dragRotate(renderer.domElement);
+  let next = 0;
+  const tick = (dt, now) => {
+    const t = reduced ? 1 : now;
+    if (t > next) { bars.forEach((b) => { b.target = 1.2 + Math.random() * 2.6; }); next = t + 2.6; }
+    bars.forEach((b, i) => {
+      b.h += (b.target - b.h) * Math.min(1, dt * 2.2);
+      if (reduced) b.h = [3.2, 2.6, 1.8, 2.2, 1.5][i];
+      b.bar.scale.y = b.h; b.bar.position.y = 0.12 + b.h / 2;
+      b.top.position.set(b.x, 0.12 + b.h + 0.35, 0);
+      b.top.rotation.y = t * 0.5 + b.phase;
+    });
+    model.rotation.y = -0.35 + drag.step(dt, 0) ;
+    const a = camera.aspect || 1.5;
+    const d = Math.min(26, Math.max(11, 9.2 / (0.4617 * a)));
+    camera.position.set(0, 2.4 + d * 0.28, d);
+    camera.lookAt(0, 1.9, 0);
+  };
+  const l = loop(stage, renderer, scene, camera, tick);
+  stage.classList.add("is-live"); l.start();
+}
+
 if (webglOK() && !window.__noAutoScenes) {
   const run = (id, fn, ...args) => {
     const el = document.getElementById(id);
@@ -1264,5 +1491,8 @@ if (webglOK() && !window.__noAutoScenes) {
   run("card-grey", stageCardScene, "grey");
   run("card-finish", stageCardScene, "finish");
   run("card-plumb", stageCardScene, "plumb");
+  run("supply-net", networkScene);
+  run("supply-depot", depotScene);
+  run("rates-stage", ratesScene);
   run("design-stage", designStudioScene, () => (document.getElementById("design-grid") || {}).dataset?.active);
 }

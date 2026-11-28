@@ -326,7 +326,7 @@ h1 em,h2 em{ font-family:inherit; font-style:normal; font-weight:inherit; color:
   .bs-tile--lg{ grid-column:span 2; grid-row:span 1; height:auto; }
   .bs-split{ grid-template-columns:1fr; }
   .bs-stage--plan{ height:min(90vw,440px); }
-  .bs-stage--frame{ width:100%; max-width:none; }
+  .bs-stage--frame{ width:100%; max-width:none; flex:none; }
 }
 @media (max-width:560px){
   .bs-show{ grid-template-columns:1fr; grid-auto-rows:220px; }
@@ -397,3 +397,11 @@ h1 em,h2 em{ font-family:inherit; font-style:normal; font-weight:inherit; color:
   .design-cat__slot .dsn__name{ display:none; }
 }
 .dsn__view .bs-stage__hint{ right:18px; bottom:14px; }
+
+/* ── suppliers + daily updates: 3D headers and rendered card art ── */
+.bs-stage--net,.bs-stage--rates{ height:clamp(280px,30vw,400px); }
+.supplier-card__img,.update-card__img{ background:#F5F5F7; }
+.supplier-card:hover .supplier-card__img img{ transform:none; }
+.suppliers__fig .bs-stage--depot{ height:auto; aspect-ratio:16/10; background:#F5F5F7; border-radius:var(--r-lg); overflow:hidden; }
+.suppliers__fig .bs-stage--depot .bs-stage__hint{ right:16px; bottom:12px; }
+.suppliers__fig .bs-stage__photo{ aspect-ratio:auto; border-radius:0; }
