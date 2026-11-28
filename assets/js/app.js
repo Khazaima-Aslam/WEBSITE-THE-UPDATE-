@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════
-   CKA BuildStruct — app.js
+   The Buildstruct — app.js
    All interactivity in dependency-free vanilla JS.
    1  helpers            6  bidding board      11 mobile menu
    2  header / nav       7  forms              12 modals
@@ -140,7 +140,7 @@
 
   /* Site is now multi-page: each page renders its own nav__link/mbar__item
      with class="is-active" server-side, so no scroll-spy is needed here. */
-  const navLinks = $$(".nav__link");
+  const navLinks = $$("#nav a, .nav__link");
 
   /* ── 3 · reveal-on-scroll + animated counters ────────────── */
   /* On phones: skip scroll-reveal entirely and show everything immediately —
@@ -305,6 +305,8 @@
     if (urlCat && ALL_CATEGORIES.includes(urlCat)) {
       state.category = urlCat;
       state.group = CATEGORY_GROUP[urlCat] || "all";
+    } else if (urlCat && GROUPS[urlCat]) {
+      state.group = urlCat;          // ?cat=grey | finishing | plumbing
     }
     $$("#group-tabs .tab").forEach((t) => t.classList.toggle("is-active", t.dataset.group === state.group));
 
@@ -560,7 +562,9 @@
   const cartTotal = () => cart.reduce((s, ci) => s + ci.qty * PRODUCTS.find((p) => p.id === ci.id).price, 0);
 
   function syncCartBadge() {
+    if (!cartCount) return;
     cartCount.textContent = cartQty();
+    cartCount.dataset.n = cartQty();
     cartCount.classList.remove("bump");
     void cartCount.offsetWidth; // restart animation
     cartCount.classList.add("bump");
@@ -570,14 +574,15 @@
     const listEl = $("#drawer-list");
     const emptyEl = $("#drawer-empty");
     const foot = $("#drawer-foot");
+    if (!listEl || !emptyEl) return;
     if (!cart.length && mode === "items") {
       listEl.innerHTML = "";
       emptyEl.classList.add("is-visible");
-      foot.style.display = "none";
+      if (foot) foot.style.display = "none";
       return;
     }
     emptyEl.classList.remove("is-visible");
-    foot.style.display = "";
+    if (foot) foot.style.display = "";
     listEl.innerHTML = cart.map((ci) => {
       const p = PRODUCTS.find((x) => x.id === ci.id);
       return `
@@ -598,7 +603,8 @@
         </div>
       </li>`;
     }).join("");
-    $("#drawer-subtotal").textContent = pkr(cartTotal());
+    const sub = $("#drawer-subtotal");
+    if (sub) sub.textContent = pkr(cartTotal());
   }
 
   function addToCart(id) {
@@ -664,8 +670,12 @@
     // submit checkout
     const form = $("#checkout-form");
     if (!validate(form)) return;
-    const ref = "CKA-Q-" + new Date().getFullYear() + "-" + String(Math.floor(1000 + Math.random() * 9000));
-    $("#quote-ref").textContent = ref;
+    /* the real submission (public-catalogue.js) runs first and then lets
+       this handler show the success view; without a backend, never fake it */
+    if (!(window.CKAStore && window.CKAStore.supabase)) {
+      toast("We couldn't reach our server just now. Please try again, or WhatsApp your list to +92 315 5387676.", { warn: true });
+      return;
+    }
     cart = []; saveCart(); syncCartBadge();
     form.reset();
     setMode("success");
@@ -731,15 +741,12 @@
       form.classList.add("is-sending");
       /* front-end only: the pause is what a real POST would cost, so the
          button state is honest rather than instantaneous */
+      /* Only reached when the backend script could not load. Say so
+         honestly instead of showing a success that was never sent. */
       setTimeout(() => {
         form.classList.remove("is-sending");
-        const ref = "CKA-" + String(Math.floor(10000 + Math.random() * 90000));
-        toast(buildMsg(ref));
-        form.reset();
-        $$("input, select, textarea", form).forEach(clearInvalid);
-        const fl = $("#file-label");
-        if (id === "project-form" && fl) fl.innerHTML = "<strong>Click to upload</strong> — PDF, Excel or image, max 10 MB";
-      }, 520);
+        toast("We couldn't reach our server just now. Please try again, or WhatsApp us at +92 315 5387676.", { warn: true });
+      }, 400);
     });
   }
   handleForm("supplier-form", (ref) => `Registration received — reference <strong>#${ref}</strong>. Our team will schedule your verification visit.`);
@@ -771,7 +778,7 @@
         if (file && file.size) payload.file = await CKAStore.files.upload(file, { folder: "projects" });
         const row = await CKAStore.projects.create(payload);
         projectForm.classList.remove("is-sending");
-        toast(`Project submitted — reference <strong>${esc(row.reference)}</strong>. Supplier quotations will appear on your board shortly.` +
+        toast(`Project submitted — reference <strong>${esc(row.reference)}</strong>. We'll call you to review it. Keep this reference to track it in your account.` +
           (row.persisted ? "" : " (saved on this device only — connect Supabase to sync it.)"));
         projectForm.reset();
         $$("input, select, textarea", projectForm).forEach(clearInvalid);
@@ -788,7 +795,7 @@
   /* ── contact-form: real backend submission (inquiries table) ── */
   const contactForm = $("#contact-form");
   if (contactForm && typeof CKAStore === "undefined") {
-    handleForm("contact-form", () => "Message sent — CKA BuildStruct will contact you shortly.");
+    handleForm("contact-form", () => "Message sent. The Buildstruct team will contact you shortly.");
   } else if (contactForm) {
     contactForm.setAttribute("novalidate", "");
     contactForm.addEventListener("submit", async (e) => {
@@ -800,7 +807,7 @@
       try {
         await CKAStore.inquiries.create(payload);
         contactForm.classList.remove("is-sending");
-        toast("Message sent — CKA BuildStruct will contact you shortly.");
+        toast("Message sent. The Buildstruct team will contact you shortly.");
         contactForm.reset();
         $$("input, select, textarea", contactForm).forEach(clearInvalid);
       } catch (err) {
@@ -816,7 +823,7 @@
     const f = e.target.files[0];
     if (!f) return;
     if (f.size > 10 * 1024 * 1024) {
-      toast("File is larger than 10 MB — please compress or email it to info@ckabuildstruct.com.", { warn: true });
+      toast("File is larger than 10 MB — please compress or email it to info@thebuildstruct.com.", { warn: true });
       e.target.value = "";
       return;
     }
@@ -891,18 +898,19 @@
      contact page with the topic pre-filled. */
   const designGrid = $("#design-grid");
   if (designGrid) {
-    designGrid.innerHTML = DESIGN_SERVICES.map((d) => `
-      <article class="design-cat" id="svc-${d.id}">
+    designGrid.innerHTML = DESIGN_SERVICES.map((d, i) => `
+      <article class="design-cat" id="svc-${d.id}" data-design="${d.id}">
         <button class="design-cat__head" data-toggle-design="${d.id}" aria-expanded="false">
-          <img class="design-cat__thumb" src="${d.img}" alt="" loading="lazy" width="80" height="80" decoding="async" />
+          <img class="design-cat__thumb" src="assets/img/design/${d.id}.png" alt="" loading="lazy" width="112" height="112" decoding="async" />
           <span class="design-cat__head-text">
             <strong>${esc(d.name)}</strong>
             <small>${esc(d.startingPrice)}</small>
           </span>
+          <span class="design-cat__num">${String(i + 1).padStart(2, "0")}</span>
           <svg class="ic design-cat__chev"><use href="#i-chev-d"/></svg>
         </button>
-        <div class="design-cat__detail">
-          <figure class="design-cat__fig"><img src="${d.img}" alt="${esc(d.alt)}" loading="lazy" width="900" height="600" decoding="async" /></figure>
+        <div class="design-cat__detail"><div class="design-cat__inner">
+          <div class="design-cat__slot"></div>
           <div class="design-cat__body">
             <p>${esc(d.desc)}</p>
             <ul class="design-cat__packages">
@@ -911,26 +919,46 @@
             <p class="design-cat__provider">${icon("i-badge")} Delivered by <strong>${esc(d.provider)}</strong></p>
             <a class="btn btn--brand" href="contact.html?topic=Design+Service&amp;service=${encodeURIComponent(d.name)}#contact-form">Request Service ${icon("i-arrow-r")}</a>
           </div>
-        </div>
+        </div></div>
       </article>`).join("");
+
+    /* one 3D viewer: beside the list on wide screens, inside the open card on narrow ones */
+    const view = $("#design-view");
+    const viewHome = view && view.parentElement;
+    const narrow = () => mq("(max-width: 979px)");
+    const place = () => {
+      if (!view) return;
+      const opened = $(".design-cat.is-open", designGrid);
+      const slot = opened && narrow() ? $(".design-cat__slot", opened) : viewHome;
+      if (slot && view.parentElement !== slot) slot.appendChild(view);
+      view.hidden = narrow() && !opened;
+    };
+    const select = (card) => {
+      const id = card.dataset.design;
+      const d = DESIGN_SERVICES.find((x) => x.id === id);
+      designGrid.dataset.active = id;
+      const nm = $("#design-view-name"); if (nm && d) nm.textContent = d.name;
+      document.dispatchEvent(new CustomEvent("design:select", { detail: id }));
+    };
+    const openCard = (card) => {
+      $$(".design-cat", designGrid).forEach((c) => { c.classList.remove("is-open"); $(".design-cat__head", c).setAttribute("aria-expanded", "false"); });
+      if (card) { card.classList.add("is-open"); $(".design-cat__head", card).setAttribute("aria-expanded", "true"); select(card); }
+      place();
+    };
 
     designGrid.addEventListener("click", (e) => {
       const b = e.target.closest("[data-toggle-design]"); if (!b) return;
       const card = b.closest(".design-cat");
-      const wasOpen = card.classList.contains("is-open");
-      $$(".design-cat", designGrid).forEach((c) => { c.classList.remove("is-open"); $(".design-cat__head", c).setAttribute("aria-expanded", "false"); });
-      if (!wasOpen) { card.classList.add("is-open"); b.setAttribute("aria-expanded", "true"); }
+      openCard(card.classList.contains("is-open") && narrow() ? null : card);
     });
+    window.addEventListener("resize", place);
 
     /* deep link e.g. design.html#svc-interior opens straight to that category */
-    if (location.hash) {
-      const target = $(location.hash);
-      if (target && target.classList.contains("design-cat")) {
-        target.classList.add("is-open");
-        $(".design-cat__head", target).setAttribute("aria-expanded", "true");
-        setTimeout(() => target.scrollIntoView({ behavior: "smooth", block: "center" }), 200);
-      }
-    }
+    const target = location.hash && $(location.hash);
+    if (target && target.classList.contains("design-cat")) {
+      openCard(target);
+      setTimeout(() => target.scrollIntoView({ behavior: "smooth", block: "center" }), 200);
+    } else openCard($(".design-cat", designGrid));
   }
 
   /* ── 16 · supplier directory (suppliers.html) ────────────── */

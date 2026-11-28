@@ -34,6 +34,8 @@ jobs:
           node --check assets/js/product-detail.js
           node --check assets/js/customer-payments.js
           node --check assets/js/admin-payments.js
+          node --check assets/js/three-scenes.js
+          node --check assets/js/showcase.js
 
       - name: Required production assets
         shell: bash
@@ -48,7 +50,7 @@ jobs:
             assets/css/portal.css \
             assets/css/admin-catalogue-pro.css \
             assets/css/product-detail.css \
-            assets/css/apple-premium.css \
+            assets/css/buildstruct.css \
             assets/video/hero-architecture-v2-720.mp4 \
             assets/video/hero-architecture-v2-540.mp4 \
             assets/js/app.js \
@@ -88,31 +90,26 @@ jobs:
           grep -q 'admin-catalogue-pro.css' admin.html
           grep -q 'admin-catalogue-pro.js?v=1' assets/js/admin-runtime.js
 
-      - name: Approved navigation copy and hero ownership
+      - name: Brand system and homepage
         shell: bash
         run: |
           set -euo pipefail
-          grep -q 'apple-premium.css?v=1' assets/js/store.js
-          grep -q 'classList.contains("adm")' assets/js/store.js
-          grep -q 'classList.contains("portal")' assets/js/store.js
-          grep -q -- '--font-d:-apple-system' assets/css/apple-premium.css
-          grep -q 'height:44px' assets/css/apple-premium.css
-          grep -q 'height:52px' assets/css/apple-premium.css
-          grep -q 'backdrop-filter:saturate(180%) blur(20px)' assets/css/apple-premium.css
-          grep -q '<h1>Build with confidence.</h1>' index.html
-          ! grep -q 'Source <em>smarter' index.html
-          ! grep -q '&mdash;' index.html
-          ! grep -q 'poster="' index.html
-          ! grep -q 'assets/video/hero-720.mp4' index.html
-          ! grep -q 'assets/video/hero-540.mp4' index.html
-          grep -q 'hero-architecture-v2-' assets/js/app.js
-          ! grep -q 'hero-720.mp4' assets/js/public-forms.js
-          ! grep -q 'hero-540.mp4' assets/js/public-forms.js
-          grep -q 'app.js?v=22' index.html
-          grep -q 'styles.css?v=22' index.html
+          for file in assets/css/buildstruct.css assets/js/three-scenes.js assets/vendor/three.module.min.js \
+                      assets/brand/mark.svg assets/brand/logo.svg assets/fonts/Geist-Variable.woff2; do
+            test -s "$file" || { echo "Missing or empty: $file"; exit 1; }
+          done
+          node --check assets/js/three-scenes.js
+          node --check assets/js/showcase.js
+          for page in index about construction contact daily-updates design materials project suppliers; do
+            grep -q 'assets/css/buildstruct.css' "$page.html" || { echo "$page.html misses buildstruct.css"; exit 1; }
+            grep -q 'THE BUILDSTRUCT' "$page.html" || { echo "$page.html misses the wordmark"; exit 1; }
+            grep -q 'public-catalogue.js' "$page.html" || { echo "$page.html misses public-catalogue.js"; exit 1; }
+            ! grep -q 'CKA BuildStruct</' "$page.html"
+          done
+          grep -q 'id="hero-stage"' index.html
+          grep -q 'three-scenes.js' index.html
+          ! grep -q 'apple-premium.css' assets/js/store.js
           grep -q 'private, no-cache, no-store' vercel.json
-          test "$(stat -c%s assets/video/hero-architecture-v2-720.mp4)" -gt 500000
-          test "$(stat -c%s assets/video/hero-architecture-v2-540.mp4)" -gt 500000
 
       - name: Migration records
         shell: bash

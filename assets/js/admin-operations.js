@@ -1,4 +1,4 @@
-/* CKA BuildStruct — admin-operations.js
+/* The Buildstruct — admin-operations.js
    Staff/admin operations workspace over CKABackend.
    Authorization remains enforced in PostgreSQL/RLS/RPCs. */
 (function (global) {
@@ -680,7 +680,7 @@
         return;
       }
 
-      $("#ops-user-name").textContent = state.profile.full_name || state.profile.email || "CKA Operations";
+      $("#ops-user-name").textContent = state.profile.full_name || state.profile.email || "Operations";
       $("#ops-user-role").textContent = `${state.profile.role === "admin" ? "Administrator" : "Staff"} · live production access`;
       installEvents();
       document.body.style.visibility = "visible";

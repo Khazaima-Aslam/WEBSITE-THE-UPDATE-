@@ -1,4 +1,4 @@
-/* CKA BuildStruct — admin-payments.js
+/* The Buildstruct — admin-payments.js
    Staff payment verification panel layered into quotation drawer. */
 (function (global) {
   "use strict";

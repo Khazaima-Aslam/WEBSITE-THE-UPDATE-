@@ -1,4 +1,4 @@
-/* CKA BuildStruct — account.js */
+/* The Buildstruct — account.js */
 (function (global) {
   "use strict";
   const client = global.CKAStore && global.CKAStore.supabase;

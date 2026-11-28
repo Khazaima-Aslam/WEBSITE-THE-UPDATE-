@@ -1,4 +1,4 @@
-/* CKA BuildStruct — admin-supplier-accounts.js
+/* The Buildstruct — admin-supplier-accounts.js
    Admin-only portal email reservation and exact-account linking. */
 (function (global) {
   "use strict";

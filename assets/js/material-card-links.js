@@ -1,4 +1,4 @@
-/* CKA BuildStruct — material-card-links.js
+/* The Buildstruct — material-card-links.js
    Makes every marketplace material card open its dedicated detail page without
    interfering with image zoom or Add-to-quotation controls. */
 (function (global) {

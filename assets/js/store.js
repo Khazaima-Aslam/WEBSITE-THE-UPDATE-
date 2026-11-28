@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════
-   CKA BuildStruct — store.js
+   The Buildstruct — store.js
    Single production data-access layer for public pages and admin.
    ═══════════════════════════════════════════════════════════════ */
 (function (global) {
@@ -317,22 +317,13 @@
 
   // Public marketing surfaces use one shared premium theme. Keep admin and
   // authenticated portal workspaces isolated so operational UI cannot drift.
-  if (global.document && global.document.head && global.document.body &&
-      !global.document.body.classList.contains("adm") &&
-      !global.document.body.classList.contains("portal") &&
-      !global.document.querySelector('link[data-cka-premium-theme]')) {
-    const theme = global.document.createElement("link");
-    theme.rel = "stylesheet";
-    theme.href = "assets/css/apple-premium.css?v=1";
-    theme.dataset.ckaPremiumTheme = "true";
-    global.document.head.appendChild(theme);
-  }
+  // Public styling lives in assets/css/buildstruct.css, linked from each page.
 
   // Public pages share supplier registration and footer subscription handlers.
   // Load once from the data layer so identical forms cannot drift page-by-page.
   if (sb && global.document && global.document.body && !global.document.body.classList.contains("adm")) {
     const script = global.document.createElement("script");
-    script.src = "assets/js/public-forms.js?v=27";
+    script.src = "assets/js/public-forms.js?v=28";
     script.async = true;
     script.onerror = () => console.warn("CKA PUBLIC: public form handlers failed to load");
     global.document.body.appendChild(script);

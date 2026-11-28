@@ -1,4 +1,4 @@
-/* CKA BuildStruct — admin-bidding.js
+/* The Buildstruct — admin-bidding.js
    Procurement controls layered onto admin-operations.js without rewriting it. */
 (function (global) {
   "use strict";

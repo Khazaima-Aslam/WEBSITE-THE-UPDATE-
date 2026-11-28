@@ -1,4 +1,4 @@
-/* CKA BuildStruct — admin-runtime.js v2
+/* The Buildstruct — admin-runtime.js v2
    Auth guard + safe product media helpers for the atomic catalogue console. */
 (function (global) {
   "use strict";

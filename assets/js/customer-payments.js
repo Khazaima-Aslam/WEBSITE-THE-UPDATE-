@@ -1,4 +1,4 @@
-/* CKA BuildStruct — customer-payments.js
+/* The Buildstruct — customer-payments.js
    Customer-owned payment proof submission and status tracking. */
 (function (global) {
   "use strict";
@@ -20,7 +20,7 @@
     const nav=$(".portal__nav"); const main=$(".portal__main"); if(!nav||!main||$("[data-payment-view]"))return;
     const btn=document.createElement("button");btn.type="button";btn.dataset.paymentView="1";btn.dataset.view="payments";btn.textContent="Payments";
     const claim=nav.querySelector('[data-view="claim"]'); if(claim) nav.insertBefore(btn,claim); else nav.appendChild(btn);
-    const section=document.createElement("section");section.className="portal__view";section.dataset.view="payments";section.innerHTML='<div class="portal__head"><div><h1>Payments & verification</h1><p>Submit bank or wallet payment proof only after a quotation is confirmed. CKA staff verifies every proof before it counts as paid.</p></div><button class="portal__btn" id="payment-refresh">Refresh</button></div><div id="payment-content"><div class="portal__card"><p class="portal__meta">Loading payment records…</p></div></div>';
+    const section=document.createElement("section");section.className="portal__view";section.dataset.view="payments";section.innerHTML='<div class="portal__head"><div><h1>Payments & verification</h1><p>Submit bank or wallet payment proof only after a quotation is confirmed. Our team verifies every proof before it counts as paid.</p></div><button class="portal__btn" id="payment-refresh">Refresh</button></div><div id="payment-content"><div class="portal__card"><p class="portal__meta">Loading payment records…</p></div></div>';
     const notif=main.querySelector('.portal__view[data-view="notifications"]'); if(notif) main.insertBefore(section,notif); else main.appendChild(section);
     btn.addEventListener("click",()=>{ $$(".portal__nav [data-view]").forEach((b)=>b.classList.toggle("is-active",b===btn)); $$(".portal__view").forEach((v)=>v.classList.toggle("is-active",v===section)); global.scrollTo(0,0); load().catch((e)=>toast(e.message||"Could not load payments.",true)); });
     $("#payment-refresh").addEventListener("click",()=>load().then(()=>toast("Payment records refreshed.")).catch((e)=>toast(e.message||"Refresh failed.",true)));
@@ -43,7 +43,7 @@
 
   function render(){
     const box=$("#payment-content");if(!box)return;
-    if(!rows.length){box.innerHTML='<div class="portal__card"><h3>No payment-ready quotations</h3><p class="portal__meta">Payment proof becomes available after CKA confirms a quotation.</p></div>';return;}
+    if(!rows.length){box.innerHTML='<div class="portal__card"><h3>No payment-ready quotations</h3><p class="portal__meta">Payment proof becomes available after The Buildstruct confirms a quotation.</p></div>';return;}
     box.innerHTML=rows.map((r)=>`<article class="portal__card" style="margin-bottom:14px"><div class="portal__head" style="margin-bottom:10px"><div><h3 style="margin:0">${esc(r.reference)}</h3><p>${esc(String(r.quote_status||"").replace(/_/g," "))} · preferred ${esc(methodLabel(r.payment_pref))}</p></div></div><div class="portal__grid"><div class="portal__kpi"><span>Confirmed payable</span><strong>${pkr(r.required_amount)}</strong></div><div class="portal__kpi"><span>Verified</span><strong>${pkr(r.verified_amount)}</strong></div><div class="portal__kpi"><span>Awaiting review</span><strong>${pkr(r.submitted_amount)}</strong></div><div class="portal__kpi"><span>Available to submit</span><strong>${pkr(r.remaining_amount)}</strong></div></div><div style="margin-top:12px"><h3>Payment history</h3>${paymentRows(r.payments)}</div>${formHtml(r)}</article>`).join("");
   }
 
@@ -62,7 +62,7 @@
       const up=await client.storage.from("payment-proofs").upload(path,file,{cacheControl:"3600",upsert:false,contentType:file.type});if(up.error)throw up.error;uploaded=true;
       button.textContent="Submitting verification…";
       await rpc("customer_submit_payment",{p_quote_id:quoteId,p_method:String(fd.get("method")),p_amount:Number(fd.get("amount")),p_transaction_reference:String(fd.get("reference")||"").trim(),p_proof_path:path});
-      toast("Payment proof submitted for CKA verification.");form.reset();await load();
+      toast("Payment proof submitted for verification.");form.reset();await load();
     }catch(err){if(uploaded){try{await client.storage.from("payment-proofs").remove([path]);}catch(_){}}toast(err.message||"Could not submit payment proof.",true);}finally{button.disabled=false;button.textContent=original;}
   }
 
