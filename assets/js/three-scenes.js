@@ -23,9 +23,11 @@ function webglOK() {
   catch (e) { return false; }
 }
 
-function makeRenderer(stage, { alpha = true } = {}) {
-  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha, powerPreference: "low-power" });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+function makeRenderer(stage, { alpha = true, crisp = false } = {}) {
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha, powerPreference: crisp ? "high-performance" : "low-power" });
+  const dpr = window.devicePixelRatio || 1;
+  // crisp: render above the screen's density on 1x/1.5x displays so thin edge lines stay sharp
+  renderer.setPixelRatio(crisp ? Math.min(Math.max(dpr * 1.5, 2), 2.5) : Math.min(dpr, 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
@@ -46,14 +48,16 @@ function loop(stage, renderer, scene, camera, tick) {
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
   };
+  let drawn = false;
   const frame = (t) => {
     const dt = Math.min((t - last) / 1000, 0.05); last = t;
     tick(dt, t / 1000);
     renderer.render(scene, camera);
+    if (!drawn) { drawn = true; stage.classList.add("is-drawn"); }
     raf = visible && !document.hidden && !reduced ? requestAnimationFrame(frame) : 0;
   };
   const start = () => { if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); } };
-  new ResizeObserver(() => { resize(); if (!raf) renderer.render(scene, camera); }).observe(stage);
+  new ResizeObserver(() => { resize(); if (!raf) { renderer.render(scene, camera); stage.classList.add("is-drawn"); } }).observe(stage);
   new IntersectionObserver((e) => { visible = e[0].isIntersecting; if (visible) start(); }, { rootMargin: "100px" }).observe(stage);
   document.addEventListener("visibilitychange", () => { if (!document.hidden && visible) start(); });
   resize();
@@ -62,12 +66,12 @@ function loop(stage, renderer, scene, camera, tick) {
 
 /* drag-to-rotate with inertia; returns a getter for the current yaw */
 function dragRotate(el, onInteract) {
-  const s = { yaw: 0, vel: 0, dragging: false, x: 0, idle: 0 };
+  const s = { yaw: 0, vel: 0, dragging: false, x: 0, idle: 0, spin: 0 };
   el.addEventListener("pointerdown", (e) => { s.dragging = true; s.x = e.clientX; s.vel = 0; el.setPointerCapture(e.pointerId); onInteract && onInteract(); });
   el.addEventListener("pointermove", (e) => {
     if (!s.dragging) return;
     const dx = e.clientX - s.x; s.x = e.clientX;
-    s.vel = dx * 0.008; s.yaw += s.vel; s.idle = 0;
+    s.vel = dx * 0.008; s.yaw += s.vel; s.idle = 0; s.spin = 0;
   });
   const up = () => { s.dragging = false; };
   el.addEventListener("pointerup", up); el.addEventListener("pointercancel", up);
@@ -76,7 +80,8 @@ function dragRotate(el, onInteract) {
       s.vel *= Math.pow(0.05, dt);
       s.idle += dt;
       const target = s.idle > 1.2 ? auto : 0;
-      s.yaw += s.vel + target * dt;
+      s.spin += (target - s.spin) * Math.min(1, dt * 1.5);
+      s.yaw += s.vel + s.spin * dt;
     }
     return s.yaw;
   };
@@ -97,7 +102,7 @@ function block(geo, mat, edgeColor, edgeOpacity) {
 
 /* ─────────────── 1 · hero tower ─────────────── */
 function heroScene(stage) {
-  const renderer = makeRenderer(stage);
+  const renderer = makeRenderer(stage, { crisp: true });
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
   camera.position.set(13, 9.6, 16);
@@ -107,9 +112,9 @@ function heroScene(stage) {
   const sun = new THREE.DirectionalLight(0xffffff, 2.2);
   sun.position.set(6, 12, 5);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(1024, 1024);
+  sun.shadow.mapSize.set(2048, 2048);
   Object.assign(sun.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7, near: 1, far: 30 });
-  sun.shadow.radius = 6;
+  sun.shadow.radius = 4;
   sun.shadow.bias = -0.0008;
   scene.add(sun);
 
@@ -211,9 +216,11 @@ function heroScene(stage) {
   model.position.y = -0.2;
 
   // assemble: each part drops in, in order
-  const t0 = performance.now() / 1000 + 0.2;
-  parts.forEach((p, i) => { p.delay = i * 0.11; if (!reduced) { p.obj.position.y = p.y + 6; p.obj.visible = false; } });
-  const ease = (t) => 1 - Math.pow(1 - t, 4);
+  let t0 = -1;
+  const DUR = 1.15, DROP = 1.1;
+  parts.forEach((p, i) => { p.delay = i * 0.085; if (!reduced) { p.obj.position.y = p.y + DROP; p.obj.scale.y = 0.001; p.obj.visible = false; } });
+  const ease = (t) => 1 - Math.pow(1 - t, 3);
+  const grow = (t) => t * t * (3 - 2 * t);
 
   const drag = dragRotate(renderer.domElement);
   let mx = 0, my = 0;
@@ -229,20 +236,26 @@ function heroScene(stage) {
   const tick = (dt, now) => {
     const k = camera.aspect < 0.9 ? 1.38 : camera.aspect < 1.2 ? 1.22 : 1.12;
     base.copy(base0).multiplyScalar(k);
+    if (t0 < 0) t0 = now + 0.25; // start the build after the first frame, once shaders are warm
     const t = now - t0;
     parts.forEach((p) => {
-      const k = Math.max(0, Math.min(1, (t - p.delay) / 0.7));
+      const k = Math.max(0, Math.min(1, (t - p.delay) / DUR));
       if (k > 0) p.obj.visible = true;
-      p.obj.position.y = p.y + (1 - ease(k)) * 6;
+      if (p.done) return;
+      const e = ease(k);
+      p.obj.position.y = p.y + (1 - e) * DROP;
+      p.obj.scale.y = Math.max(0.001, grow(Math.min(1, k * 1.6)));
+      if (k >= 1) { p.obj.position.y = p.y; p.obj.scale.y = 1; p.done = true; }
     });
     craneTick(reduced ? 2 : now);
     model.rotation.y = -0.35 + drag.step(dt, 0.12);
-    camX += (mx * 1.6 - camX) * Math.min(1, dt * 3);
-    camY += (-my * 1.0 - camY) * Math.min(1, dt * 3);
+    camX += (mx * 1.4 - camX) * (1 - Math.exp(-dt * 2.2));
+    camY += (-my * 0.9 - camY) * (1 - Math.exp(-dt * 2.2));
     camera.position.set(base.x + camX, base.y + camY, base.z - camX * 0.5);
     camera.lookAt(0, 3.5, 0);
   };
   if (reduced) model.rotation.y = -0.35;
+  renderer.compile(scene, camera);
   const l = loop(stage, renderer, scene, camera, tick);
   stage.classList.add("is-live");
   l.start();

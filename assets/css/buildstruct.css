@@ -176,6 +176,10 @@ h1 em,h2 em{ font-family:inherit; font-style:normal; font-weight:inherit; color:
 .bs-stage__fallback{ position:absolute; inset:0; display:flex; align-items:center; justify-content:center; }
 .bs-stage__fallback svg{ width:62%; height:auto; }
 .bs-stage.is-live .bs-stage__fallback{ opacity:0; transition:opacity .6s; pointer-events:none; }
+.bs-stage canvas{ opacity:0; transition:opacity .7s cubic-bezier(.2,.7,.2,1); }
+.bs-stage.is-drawn canvas{ opacity:1; }
+.bs-stage.is-live .bs-stage__fallback{ transition-duration:.35s; }
+@media (prefers-reduced-motion:reduce){ .bs-stage canvas{ transition:none; } }
 .bs-stage__hint{ position:absolute; right:0; bottom:10px; font:500 11px/1 var(--mono); color:var(--faint); letter-spacing:.04em; }
 .bs-stats{ display:grid; grid-template-columns:repeat(4,1fr); border-top:1px solid var(--line); margin-top:clamp(24px,4vw,40px); }
 .bs-stat{ padding:22px 0 28px; }
