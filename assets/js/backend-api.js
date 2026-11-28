@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════
-   CKA BuildStruct — backend-api.js
+   The Buildstruct — backend-api.js
    Stable browser facade over the production Supabase backend.
 
    Authorization never lives here. PostgreSQL grants, RLS and RPC

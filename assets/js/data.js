@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════
-   CKA BuildStruct — data.js
+   The Buildstruct — data.js
    All editable site content lives here.
    · SITE      → company identity & contact details
    · GROUPS    → catalogue groupings (tabs)
@@ -11,7 +11,7 @@
 
 const SITE = {
   name: "The Buildstruct",
-  legal: "CKA BuildStruct Private Limited",
+  legal: "The Buildstruct Private Limited",
   tagline: "Smart Materials. Trusted Designs. Competitive Procurement.",
   phone: "+92 315 5387676",
   whatsapp: "923155387676",

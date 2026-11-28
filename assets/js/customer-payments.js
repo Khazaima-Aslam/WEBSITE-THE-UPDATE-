@@ -1,4 +1,4 @@
-/* CKA BuildStruct — customer-payments.js
+/* The Buildstruct — customer-payments.js
    Customer-owned payment proof submission and status tracking. */
 (function (global) {
   "use strict";

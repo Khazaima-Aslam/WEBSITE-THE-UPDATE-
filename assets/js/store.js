@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════
-   CKA BuildStruct — store.js
+   The Buildstruct — store.js
    Single production data-access layer for public pages and admin.
    ═══════════════════════════════════════════════════════════════ */
 (function (global) {

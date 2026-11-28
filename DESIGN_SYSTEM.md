@@ -1,7 +1,7 @@
 # The Buildstruct · Design system
 
 **Name.** Wordmark: `THE BUILDSTRUCT` (caps, tracking .2em). In sentences: "The Buildstruct".
-Legal entity (privacy/terms, JSON-LD `legalName`): CKA BuildStruct Private Limited.
+Legal entity: The Buildstruct Private Limited. Email and domain stay on ckabuildstruct.com for now.
 
 **Logo.** `assets/brand/` — `mark.svg` (B built from three blocks with mortar joints), `mark-inverse.svg`,
 `logo.svg` / `logo-inverse.svg` (mark + wordmark, text outlined), PNG exports, `og.png`.

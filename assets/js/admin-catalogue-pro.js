@@ -1,4 +1,4 @@
-/* CKA BuildStruct — admin-catalogue-pro.js
+/* The Buildstruct — admin-catalogue-pro.js
    Production catalogue manager backed by atomic Supabase RPCs. */
 (function (global) {
   "use strict";

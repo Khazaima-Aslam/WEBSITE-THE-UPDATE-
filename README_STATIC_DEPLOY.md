@@ -1,6 +1,6 @@
-# CKA BuildStruct — Rebuilt Static Site (v20)
+# The Buildstruct — Rebuilt Static Site (v20)
 
-A complete rebuild of the CKA BuildStruct website as a **hand-written static site** — no
+A complete rebuild of the The Buildstruct website as a **hand-written static site** — no
 build step, no framework runtime, fully readable and easy to improve.
 
 ## What changed vs. the old bundle

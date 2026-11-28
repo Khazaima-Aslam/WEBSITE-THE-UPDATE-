@@ -1,4 +1,4 @@
-/* CKA BuildStruct — product-detail.js */
+/* The Buildstruct — product-detail.js */
 (function (global) {
   "use strict";
   const client = global.CKAStore && global.CKAStore.supabase;

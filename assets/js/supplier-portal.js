@@ -1,4 +1,4 @@
-/* CKA BuildStruct — supplier-portal.js */
+/* The Buildstruct — supplier-portal.js */
 (function (global) {
   "use strict";
   const api = global.CKABackend;

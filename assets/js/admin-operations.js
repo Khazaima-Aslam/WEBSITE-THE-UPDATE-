@@ -1,4 +1,4 @@
-/* CKA BuildStruct — admin-operations.js
+/* The Buildstruct — admin-operations.js
    Staff/admin operations workspace over CKABackend.
    Authorization remains enforced in PostgreSQL/RLS/RPCs. */
 (function (global) {
