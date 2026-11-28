@@ -369,3 +369,8 @@ h1 em,h2 em{ font-family:inherit; font-style:normal; font-weight:inherit; color:
 @media (min-width:701px) and (max-width:920px){
   .con-feature__media{ aspect-ratio:21/9; min-height:0; }
 }
+
+/* ── materials page: stage cards show 3D materials on dark ── */
+.cat-card__img--3d{ background:radial-gradient(120% 90% at 50% 30%, #1c1c1f, #0B0B0C 70%); }
+.bs-stage--card{ height:100%; }
+.cat-card:hover .cat-card__img--3d img{ transform:none; }

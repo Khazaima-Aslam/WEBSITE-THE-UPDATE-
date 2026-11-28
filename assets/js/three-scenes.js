@@ -7,6 +7,7 @@
    4. #frame-stage — an RCC frame with a load path sweeping down it.
    5. #mark-stage  — the logo mark, extruded, opening into an exploded view.
    6–9. #svc-*     — construction service tabs: site, design, online, extras.
+   10. #card-*     — materials page stage cards, built from the homepage materials.
    White "architectural model" surfaces with black edges, one orange element.
    Renders only while on screen; static frame for reduced motion. */
 import * as THREE from "../vendor/three.module.min.js";
@@ -195,19 +196,8 @@ function heroScene(stage) {
 }
 
 /* ─────────────── 2 · materials turntable ─────────────── */
-function materialsScene(stage, labels) {
-  const renderer = makeRenderer(stage);
-  const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(26, 1, 0.1, 100);
-  camera.position.set(0, 3.2, 17);
-  camera.lookAt(0, 0.2, 0);
-
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x202024, 1.3));
-  const key = new THREE.DirectionalLight(0xffffff, 2.4);
-  key.position.set(-5, 8, 6); scene.add(key);
-  const rim = new THREE.DirectionalLight(0xffffff, 1.2);
-  rim.position.set(6, 3, -6); scene.add(rim);
-
+/* the five homepage materials: cement, steel, bricks, pipe, tiles */
+function materialModels() {
   const light = paper(0xe9e9ec, 0.8);
   const steel = new THREE.MeshStandardMaterial({ color: 0x9a9aa0, roughness: 0.32, metalness: 0.75 });
   const pvc = paper(0xf2f2f4, 0.4);
@@ -215,8 +205,6 @@ function materialsScene(stage, labels) {
   const E = 0x000000;
 
   const items = [];
-  const spread = 3.3;
-  const slot = (i) => (i - 2) * spread;
 
   // 0 · cement bag: a box with bulged faces
   {
@@ -290,6 +278,26 @@ function materialsScene(stage, labels) {
     joint.position.y = -0.3 + 4 * 0.075; joint.rotation.y = 4 * 0.09; g.add(joint);
     items.push(g);
   }
+
+  return items;
+}
+
+function materialsScene(stage, labels) {
+  const renderer = makeRenderer(stage);
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(26, 1, 0.1, 100);
+  camera.position.set(0, 3.2, 17);
+  camera.lookAt(0, 0.2, 0);
+
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x202024, 1.3));
+  const key = new THREE.DirectionalLight(0xffffff, 2.4);
+  key.position.set(-5, 8, 6); scene.add(key);
+  const rim = new THREE.DirectionalLight(0xffffff, 1.2);
+  rim.position.set(6, 3, -6); scene.add(rim);
+
+  const items = materialModels();
+  const spread = 3.3;
+  const slot = (i) => (i - 2) * spread;
 
   const holders = items.map((it, i) => {
     const h = new THREE.Group(); h.add(it); h.position.x = slot(i); scene.add(h);
@@ -877,6 +885,94 @@ function extrasScene(stage) {
   });
 }
 
+/* ─────────────── 10 · materials page "Shop by stage" cards ───────────────
+   The homepage materials, regrouped per stage on a dark card. */
+function stageCardScene(stage, kind) {
+  const renderer = makeRenderer(stage);
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(26, 1.6, 0.1, 100);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x202024, 1.3));
+  const key = new THREE.DirectionalLight(0xffffff, 2.4); key.position.set(-5, 8, 6); scene.add(key);
+  const rim = new THREE.DirectionalLight(0xffffff, 1.2); rim.position.set(6, 3, -6); scene.add(rim);
+
+  const light = paper(0xe9e9ec, 0.8), pvc = paper(0xf2f2f4, 0.4), accent = paper(ORANGE, 0.5);
+  const steel = new THREE.MeshStandardMaterial({ color: 0x9a9aa0, roughness: 0.32, metalness: 0.75 });
+  const [cement, rebar, bricks, elbow, tiles] = materialModels();
+  const parts = [];
+  const put = (obj, x, y, z, s = 1, ry = 0) => {
+    const h = new THREE.Group(); h.add(obj); h.position.set(x, y, z); h.scale.setScalar(s); h.rotation.y = ry;
+    h.userData = { y, phase: parts.length * 1.3 }; parts.push(h); return h;
+  };
+  const model = new THREE.Group(); scene.add(model);
+
+  if (kind === "grey") {
+    model.add(put(cement, -1.75, 0.05, -0.2, 1, 0.5));
+    model.add(put(bricks, 1.55, 0.1, -0.3, 0.95, -0.35));
+    model.add(put(rebar, 0, -0.45, 1.0, 0.85, 0.15));
+  } else if (kind === "finish") {
+    model.add(put(tiles, -1.7, 0, 0, 1.15, 0.3));
+    // wash basin with a steel tap
+    const basin = new THREE.Group();
+    const prof = [[0, -0.36], [0.42, -0.36], [0.7, -0.14], [0.86, 0.16], [0.86, 0.22], [0.78, 0.22], [0.66, -0.06], [0.4, -0.27], [0, -0.27]]
+      .map(([x, y]) => new THREE.Vector2(x, y));
+    basin.add(new THREE.Mesh(new THREE.LatheGeometry(prof, 48), paper(0xfafafa, 0.25)));
+    const tapPath = new THREE.CurvePath();
+    tapPath.add(new THREE.LineCurve3(new THREE.Vector3(0, 0.2, -0.8), new THREE.Vector3(0, 0.55, -0.8)));
+    tapPath.add(new THREE.QuadraticBezierCurve3(new THREE.Vector3(0, 0.55, -0.8), new THREE.Vector3(0, 0.72, -0.8), new THREE.Vector3(0, 0.72, -0.55)));
+    tapPath.add(new THREE.LineCurve3(new THREE.Vector3(0, 0.72, -0.55), new THREE.Vector3(0, 0.66, -0.4)));
+    basin.add(new THREE.Mesh(new THREE.TubeGeometry(tapPath, 40, 0.06, 14, false), steel));
+    model.add(put(basin, 1.45, 0.05, -0.1, 1, 0));
+    // paint tin with an orange lid
+    const tin = new THREE.Group();
+    tin.add(new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.66, 40), light));
+    const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.43, 0.43, 0.06, 40), accent); lid.position.y = 0.36; tin.add(lid);
+    const handle = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.018, 8, 40, Math.PI), steel); handle.position.y = 0.36; handle.rotation.set(-1.25, 0.3, 0); tin.add(handle);
+    model.add(put(tin, -0.05, -0.35, 1.25, 0.9, 0));
+  } else {
+    // a bundle of pipes, the elbow, and a tee with an orange socket
+    const bundle = new THREE.Group();
+    const pg = new THREE.CylinderGeometry(0.2, 0.2, 3.0, 28, 1, true), bore = new THREE.CylinderGeometry(0.15, 0.15, 3.0, 28, 1, true);
+    const inner = paper(0xbdbdc2, 0.6); inner.side = THREE.BackSide;
+    const capG = new THREE.RingGeometry(0.15, 0.2, 28);
+    [[0, 0], [0.41, 0], [-0.41, 0], [0.205, 0.355], [-0.205, 0.355], [0, 0.71]].forEach(([zz, yy]) => {
+      const p = new THREE.Group();
+      p.add(new THREE.Mesh(pg, pvc)); p.add(new THREE.Mesh(bore, inner));
+      [1.5, -1.5].forEach((y) => { const c = new THREE.Mesh(capG, pvc); c.position.y = y; c.rotation.x = y > 0 ? -Math.PI / 2 : Math.PI / 2; p.add(c); });
+      p.rotation.z = Math.PI / 2; p.position.set(0, yy, zz); bundle.add(p);
+    });
+    bundle.position.y = -0.3;
+    model.add(put(bundle, 0, 0, -0.8, 0.95, 0.25));
+    model.add(put(elbow, 1.65, 0.05, 0.9, 0.8, -0.4));
+    const tee = new THREE.Group();
+    const run = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 1.3, 28), pvc); run.rotation.z = Math.PI / 2; tee.add(run);
+    const br = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.62, 28), pvc); br.position.y = 0.31; tee.add(br);
+    [[-0.62, 0, accent], [0.62, 0, pvc]].forEach(([x, , m]) => { const s = new THREE.Mesh(new THREE.CylinderGeometry(0.245, 0.245, 0.24, 28), m); s.rotation.z = Math.PI / 2; s.position.x = x; tee.add(s); });
+    const s3 = new THREE.Mesh(new THREE.CylinderGeometry(0.245, 0.245, 0.24, 28), pvc); s3.position.y = 0.6; tee.add(s3);
+    model.add(put(tee, -1.75, -0.45, 1.25, 0.85, 0.5));
+  }
+
+  let hover = 0, hoverT = 0;
+  const card = stage.closest(".cat-card") || stage;
+  card.addEventListener("pointerenter", () => { hoverT = 1; });
+  card.addEventListener("pointerleave", () => { hoverT = 0; });
+  const drag = dragRotate(renderer.domElement);
+  const tick = (dt, now) => {
+    hover += (hoverT - hover) * Math.min(1, dt * 4);
+    parts.forEach((h, i) => {
+      h.position.y = h.userData.y + Math.sin(now * 1.1 + h.userData.phase) * 0.06 + hover * 0.12;
+      h.children[0].rotation.y = now * (0.18 + hover * 0.5) * (i % 2 ? -1 : 1);
+    });
+    model.rotation.y = drag.step(dt, 0);
+    const a = camera.aspect || 1.6;
+    const d = Math.min(18, Math.max(9, 7.6 / (0.4617 * a)));
+    camera.position.set(0, d * 0.36, d);
+    camera.lookAt(0, 0.3, 0.2);
+  };
+  const l = loop(stage, renderer, scene, camera, tick);
+  stage.classList.add("is-live");
+  l.start();
+}
+
 if (webglOK()) {
   const run = (id, fn, ...args) => {
     const el = document.getElementById(id);
@@ -892,4 +988,7 @@ if (webglOK()) {
   run("svc-design", designScene);
   run("svc-online", onlineScene);
   run("svc-extras", extrasScene);
+  run("card-grey", stageCardScene, "grey");
+  run("card-finish", stageCardScene, "finish");
+  run("card-plumb", stageCardScene, "plumb");
 }
