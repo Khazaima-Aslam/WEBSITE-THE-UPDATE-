@@ -405,3 +405,42 @@ h1 em,h2 em{ font-family:inherit; font-style:normal; font-weight:inherit; color:
 .suppliers__fig .bs-stage--depot{ height:auto; aspect-ratio:16/10; background:#F5F5F7; border-radius:var(--r-lg); overflow:hidden; }
 .suppliers__fig .bs-stage--depot .bs-stage__hint{ right:16px; bottom:12px; }
 .suppliers__fig .bs-stage__photo{ aspect-ratio:auto; border-radius:0; }
+
+/* ── post a project: minimal, light ── */
+.pj-hero{ display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.15fr); gap:24px; align-items:center; }
+.pj-lead{ font-size:1.15rem; color:var(--muted); max-width:34ch; margin:18px 0 28px; }
+.bs-stage--tender{ height:clamp(360px,40vw,540px); }
+.pj-steps{ list-style:none; margin:clamp(40px,6vw,72px) 0 0; padding:0; display:grid; grid-template-columns:repeat(4,1fr); gap:16px; }
+.pj-steps li{ background:#fff; border-radius:var(--r-lg); padding:0 20px 22px; overflow:hidden; }
+.pj-steps img{ display:block; max-width:none; width:calc(100% + 40px); margin:0 -20px 14px; aspect-ratio:4/3; object-fit:cover; background:#F5F5F7; }
+.pj-steps__n{ font:500 11px/1 var(--mono); color:var(--accent,#FF4F00); letter-spacing:.06em; }
+.pj-steps h3{ margin:6px 0 4px; font-size:1.15rem; letter-spacing:-.02em; }
+.pj-steps p{ margin:0; color:var(--muted); font-size:.92rem; }
+.pj-request{ display:grid; grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr); gap:clamp(24px,5vw,72px); margin-top:clamp(56px,8vw,104px); scroll-margin-top:96px; }
+.pj-request__side h2{ font-size:clamp(2rem,4vw,3rem); letter-spacing:-.04em; margin:0 0 10px; }
+.pj-request__side > p{ color:var(--muted); margin:0 0 22px; }
+.pj-notes{ list-style:none; margin:0; padding:0; display:grid; gap:12px; }
+.pj-notes li{ display:flex; gap:10px; align-items:flex-start; font-size:.92rem; color:var(--ink-2,#333); }
+.pj-notes .ic{ width:1.05em; height:1.05em; margin-top:.2em; flex:none; }
+.pj-form{ border:0; }
+@media (max-width:980px){
+  .pj-hero,.pj-request{ grid-template-columns:1fr; }
+  .bs-stage--tender{ height:min(86vw,420px); }
+  .pj-steps{ grid-template-columns:1fr 1fr; }
+}
+@media (max-width:520px){
+  .pj-steps{ grid-template-columns:1fr; gap:10px; }
+  .pj-steps li{ display:grid; grid-template-columns:104px 1fr; column-gap:14px; align-items:center; padding:10px 14px 10px 10px; }
+  .pj-steps img{ grid-row:span 3; width:104px; height:78px; margin:0; border-radius:10px; }
+  .pj-steps h3{ margin:2px 0; font-size:1.05rem; }
+  .pj-steps p{ font-size:.86rem; }
+}
+
+/* ── contact: map above the details ── */
+.bs-stage--contact{ height:260px; margin-bottom:12px; background:#fff; border-radius:var(--r-lg); overflow:hidden; }
+.bs-stage--contact .bs-stage__hint{ right:14px; bottom:12px; }
+.pj-notes a{ display:inline; padding:0; margin:0; border:0; background:none; text-decoration:underline; text-underline-offset:3px; color:inherit; }
+.pj-notes li > span{ display:inline; }
+
+/* ── about: rendered 3D art on the four reasons ── */
+.why__art{ display:block; width:112px; height:76px; max-width:none; object-fit:cover; border-radius:12px; background:#F5F5F7; margin-bottom:12px; }

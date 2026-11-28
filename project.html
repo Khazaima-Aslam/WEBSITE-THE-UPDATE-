@@ -24,7 +24,7 @@
   <link rel="apple-touch-icon" href="assets/img/logo-mark.png" />
   <link rel="preload" href="assets/fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="assets/css/styles.css?v=30" />
-  <link rel="stylesheet" href="assets/css/buildstruct.css?v=6" />
+  <link rel="stylesheet" href="assets/css/buildstruct.css?v=7" />
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to main content</a>
@@ -114,18 +114,36 @@
 
 <main id="main">
 
-<section class="sec sec--dark" id="project">
+<section class="sec pj" id="project">
   <div class="container">
-    <div class="sec-head sec-head--dark" data-reveal>
-      <div>
+    <div class="pj-hero">
+      <div class="pj-hero__copy">
         <p class="kicker"><span class="kn">01</span> Post a project</p>
         <h1 class="page-title">Post it once.<br />Get bids.</h1>
+        <p class="pj-lead">Tell us what you need. Verified suppliers quote, we compare them, you choose.</p>
+        <a class="btn btn--brand btn--lg" href="#request">Start a request <svg class="ic"><use href="#i-arrow-r"/></svg></a>
       </div>
+      <div class="bs-stage bs-stage--tender" id="tender-stage" role="img" aria-label="3D: one project brief, supplier bids arriving, the best bid lifting out"><span class="bs-stage__hint">Drag to rotate</span></div>
     </div>
 
-    <div class="project-grid">
-      <form class="card form" id="project-form" data-reveal="left" novalidate>
-        <h3 class="form__title">Request supplier quotations</h3>
+    <ol class="pj-steps">
+      <li><img src="assets/img/project/post.png" alt="" width="400" height="300" loading="lazy" decoding="async" /><span class="pj-steps__n">01</span><h3>Post</h3><p>Your requirement, and a BOQ or drawing if you have one.</p></li>
+      <li><img src="assets/img/project/review.png" alt="" width="400" height="300" loading="lazy" decoding="async" /><span class="pj-steps__n">02</span><h3>Review</h3><p>Our team checks quantities and specs, then calls you.</p></li>
+      <li><img src="assets/img/project/bids.png" alt="" width="400" height="300" loading="lazy" decoding="async" /><span class="pj-steps__n">03</span><h3>Bids</h3><p>Verified suppliers quote against the same list.</p></li>
+      <li><img src="assets/img/project/deliver.png" alt="" width="400" height="300" loading="lazy" decoding="async" /><span class="pj-steps__n">04</span><h3>Choose</h3><p>You get one comparison sheet, pick, and we deliver.</p></li>
+    </ol>
+
+    <div class="pj-request" id="request">
+      <div class="pj-request__side">
+        <h2>Your request.</h2>
+        <p>Five fields are required. The rest helps us quote faster.</p>
+        <ul class="pj-notes">
+          <li><svg class="ic"><use href="#i-lock"/></svg> Shared only with screened suppliers.</li>
+          <li><svg class="ic"><use href="#i-file"/></svg> You get a reference number on submit.</li>
+          <li><svg class="ic"><use href="#i-user"/></svg> Track it in <a href="account.html">your account</a> with that reference and your phone.</li>
+        </ul>
+      </div>
+      <form class="card form pj-form" id="project-form" novalidate>
         <div class="form__row">
           <label class="field"><span>Full name *</span><input class="input" name="name" type="text" placeholder="Muhammad Ahmed" required /></label>
           <label class="field"><span>Phone / WhatsApp *</span><input class="input" name="phone" type="tel" placeholder="03xx xxxxxxx" required /></label>
@@ -155,29 +173,6 @@
         <button class="btn btn--brand btn--lg btn--block" type="submit">Submit for Quotations</button>
         <p class="form__note"><svg class="ic"><use href="#i-lock"/></svg> Shared only with screened suppliers after your approval.</p>
       </form>
-
-      <div class="bidboard" data-reveal="right">
-        <div class="bidboard__head">
-          <div>
-            <h3>Live managed bidding</h3>
-            <p>Tender #CKA-2417 &middot; 600 &times; OPC cement bags &middot; DHA Phase 2, Islamabad</p>
-          </div>
-          <span class="bidboard__online"><i class="livedot" aria-hidden="true"></i> <span id="suppliers-online">32</span> suppliers online</span>
-        </div>
-        <div class="bidboard__best">
-          <span>Current best bid</span>
-          <strong id="best-bid-rate">PKR 1,398 <small>/ bag</small></strong>
-          <em id="best-bid-supplier">Hassan Traders &middot; Rawalpindi</em>
-        </div>
-        <ul class="bidlist" id="bid-list"></ul>
-        <p class="bidboard__foot">Bids rotate as suppliers revise rates. Buildstruct verifies reliability before your comparison sheet is issued.</p>
-      </div>
-    </div>
-
-    <div class="scope" data-reveal-group>
-      <div class="scope__item"><h4><svg class="ic"><use href="#i-home"/></svg> House construction</h4><p>Materials and design support for 5 marla &ndash; 2 kanal homes.</p></div>
-      <div class="scope__item"><h4><svg class="ic"><use href="#i-building"/></svg> Commercial buildings</h4><p>Procurement support, BOQ review and supplier quotations.</p></div>
-      <div class="scope__item"><h4><svg class="ic"><use href="#i-layers"/></svg> Bridges &amp; infrastructure</h4><p>A managed workflow for wider civil and infrastructure work.</p></div>
     </div>
   </div>
 </section>
@@ -357,6 +352,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="assets/js/data.js?v=22"></script>
 <script src="assets/js/store.js?v=30"></script>
-<script src="assets/js/public-catalogue.js?v=5"></script>
+<script src="assets/js/public-catalogue.js?v=6"></script>
+<script type="module" src="assets/js/three-scenes.js?v=7"></script>
 </body>
 </html>

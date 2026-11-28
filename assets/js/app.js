@@ -778,7 +778,7 @@
         if (file && file.size) payload.file = await CKAStore.files.upload(file, { folder: "projects" });
         const row = await CKAStore.projects.create(payload);
         projectForm.classList.remove("is-sending");
-        toast(`Project submitted — reference <strong>${esc(row.reference)}</strong>. Supplier quotations will appear on your board shortly.` +
+        toast(`Project submitted — reference <strong>${esc(row.reference)}</strong>. We'll call you to review it. Keep this reference to track it in your account.` +
           (row.persisted ? "" : " (saved on this device only — connect Supabase to sync it.)"));
         projectForm.reset();
         $$("input, select, textarea", projectForm).forEach(clearInvalid);

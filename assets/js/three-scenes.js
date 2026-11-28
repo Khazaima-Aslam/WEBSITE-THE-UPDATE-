@@ -10,6 +10,7 @@
    10. #card-*     — materials page stage cards, built from the homepage materials.
    11. #design-stage — design studio viewer, one model per design service.
    12. #supply-net, #supply-depot, #rates-stage — suppliers and daily updates.
+   13. #tender-stage, #contact-stage — post a project and contact.
    White "architectural model" surfaces with black edges, one orange element.
    Renders only while on screen; static frame for reduced motion. */
 import * as THREE from "../vendor/three.module.min.js";
@@ -1338,6 +1339,10 @@ export function thumbModel(key) {
     case "design": { const m = designModel("exterior"); put(m.group, 0, 0, 0, 0.8); dist = 9; lookY = 0.7; break; }
     case "project": { const m = designModel("structural"); put(m.group, 0, 0, 0, 0.85); dist = 9; lookY = 0.9; break; }
     case "announcement": put(truckModel(), 0, 0, 0, 1.3, 0.2); dist = 7; lookY = 0.4; break;
+    case "post": { const m = designModel("working"); m.tick(0); put(m.group, 0, 0, 0, 0.75); dist = 7.5; lookY = 0; break; }
+    case "review": { const m = designModel("structural"); m.tick(0); put(m.group, 0, 0, 0, 0.8); dist = 9.5; lookY = 0.9; break; }
+    case "bids": put(bidsModel(), 0, 0, -0.2, 1, -0.35); dist = 8; lookY = 0.4; break;
+    case "deliver": put(warehouseModel(), -0.6, 0, -0.4, 0.8); put(truckModel(), 0.9, 0, 0.8, 0.75, 0.3); dist = 8; lookY = 0.4; break;
   }
   return { group: g, dist, lookY };
 }
@@ -1473,6 +1478,103 @@ function ratesScene(stage) {
   stage.classList.add("is-live"); l.start();
 }
 
+
+/* ─────────────── 13 · post a project + contact ─────────────── */
+function bidTag(accent = false) {
+  const g = new THREE.Group();
+  const card = block(new THREE.BoxGeometry(0.62, 0.82, 0.05), paper(accent ? ORANGE : 0xffffff, 0.6), accent ? 0x7a2400 : _ink, accent ? 0.5 : 0.7);
+  card.position.y = 0.41; g.add(card);
+  const lines = []; [0.62, 0.5, 0.38].forEach((y, i) => lines.push(new THREE.Vector3(-0.22, y, 0.03), new THREE.Vector3(i ? 0.1 : 0.22, y, 0.03)));
+  g.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(lines), edgeMat(accent ? 0xffffff : _ink, accent ? 0.9 : 0.5)));
+  return g;
+}
+function bidsModel() {
+  const g = new THREE.Group();
+  const sheet = designModel("working"); sheet.group.scale.setScalar(0.55); sheet.tick(0); g.add(sheet.group);
+  [-1.2, -0.4, 0.4, 1.2].forEach((x, i) => { const t = bidTag(i === 1); t.position.set(x, 0, 1.2); t.rotation.y = -0.1; if (i === 1) t.position.y = 0.25; g.add(t); });
+  return g;
+}
+
+/* post a project: one brief in the middle, supplier bids arriving, the best lifting out */
+function tenderScene(stage) {
+  const { renderer, scene, camera } = lightStage(stage);
+  const model = new THREE.Group(); scene.add(model);
+  const brief = designModel("working"); brief.group.scale.setScalar(0.62); model.add(brief.group);
+  const N = 5, rates = [1412, 1398, 1425, 1405, 1418];
+  const order = rates.map((r, i) => [r, i]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
+  const best = order[0];
+  const src = [], tags = [];
+  for (let i = 0; i < N; i++) {
+    const a = Math.PI * (0.15 + 0.7 * (i / (N - 1)));
+    const p = new THREE.Vector3(-Math.cos(a) * 4.2, 0, -Math.sin(a) * 3.0 - 0.6);
+    const w = warehouseModel(false); w.scale.setScalar(0.42); w.position.copy(p); w.rotation.y = Math.atan2(-p.x, -p.z); model.add(w);
+    src.push(p);
+    const plain = bidTag(false), hot = bidTag(true); hot.visible = false;
+    const t = new THREE.Group(); t.add(plain, hot); model.add(t); tags.push({ t, plain, hot });
+  }
+  const slot = (rank) => new THREE.Vector3(-1.8 + rank * 0.9, 0, 2.0);
+  const drag = dragRotate(renderer.domElement);
+  const T = 8;
+  const tick = (dt, now) => {
+    const t = reduced ? 6.5 : now, u = (t % T) / T;
+    brief.tick(t);
+    tags.forEach((tg, i) => {
+      const k = seg(u, 0.08 + i * 0.08, 0.3 + i * 0.08);
+      const rank = order.indexOf(i);
+      const end = slot(rank), start = src[i].clone().add(new THREE.Vector3(0, 0.6, 0));
+      const p = start.clone().lerp(end, k); p.y += Math.sin(k * Math.PI) * 1.2;
+      const win = i === best ? seg(u, 0.7, 0.78) * (1 - seg(u, 0.94, 1)) : 0;
+      p.y += win * 0.45;
+      tg.t.position.copy(p);
+      tg.t.rotation.y = (1 - k) * 1.2 - 0.15;
+      tg.t.visible = k > 0.001 && u < 0.97;
+      tg.t.scale.setScalar(Math.max(0.001, Math.min(1, k * 4)) * (1 - seg(u, 0.94, 0.97)) || 0.001);
+      tg.hot.visible = win > 0.5; tg.plain.visible = !tg.hot.visible;
+    });
+    model.rotation.y = 0.25 + drag.step(dt, 0.05);
+    const d = camera.aspect < 1 ? 16.5 : camera.aspect < 1.3 ? 15 : 13.5;
+    camera.position.set(d * 0.45, 1 + d * 0.5, d * 0.78);
+    camera.lookAt(0, 0.7, 0.4);
+  };
+  const l = loop(stage, renderer, scene, camera, tick);
+  stage.classList.add("is-live"); l.start();
+}
+
+/* contact: the head office on a street grid, an orange pin over it */
+function contactScene(stage) {
+  const { renderer, scene, camera } = lightStage(stage);
+  const model = new THREE.Group(); scene.add(model);
+  const white = paper(0xf4f4f6, 0.85), grey = paper(0xe2e2e6);
+  _B(model, 7, 0.08, 5, 0, 0, 0, grey, 0.3);
+  const st = []; [-2.2, 0, 2.2].forEach((x) => st.push(new THREE.Vector3(x, 0.085, -2.5), new THREE.Vector3(x, 0.085, 2.5)));
+  [-1.2, 1.2].forEach((z) => st.push(new THREE.Vector3(-3.5, 0.085, z), new THREE.Vector3(3.5, 0.085, z)));
+  model.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(st), edgeMat(_ink, 0.25)));
+  const blocks = [[-3, -2, 0.9, 0.6], [-1.1, -2, 1.0, 1.1], [1.1, -2, 0.8, 0.7], [3, -2, 0.7, 0.5], [-3, 0, 0.8, 0.8], [-1.1, 0, 0.9, 0.5],
+    [3, 0, 0.9, 1.0], [-3, 2, 0.7, 0.6], [-1.1, 2, 1.0, 0.7], [1.1, 2, 0.8, 0.9], [3, 2, 0.9, 0.5]];
+  blocks.forEach(([x, z, w, h]) => _B(model, w * 1.3, h, w, x, 0.08, z, white, 0.6));
+  const office = _B(model, 1.3, 1.5, 1.0, 1.1, 0.08, 0, white, 0.8);
+  _B(model, 1.0, 0.25, 0.04, 1.1, 0.9, 0.51, paper(0x2c2c30, 0.35), 0.5);
+  const pin = new THREE.Group(); model.add(pin);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.32, 32, 16), paper(ORANGE, 0.45)); head.position.y = 0.55; head.castShadow = true; pin.add(head);
+  const tip = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.6, 32), paper(ORANGE, 0.45)); tip.rotation.x = Math.PI; tip.position.y = 0.2; tip.castShadow = true; pin.add(tip);
+  const dot = new THREE.Mesh(new THREE.SphereGeometry(0.11, 20, 10), paper(0xffffff, 0.4)); dot.position.set(0, 0.6, 0.25); pin.add(dot);
+  const ring = new THREE.Mesh(new THREE.RingGeometry(0.3, 0.36, 40), new THREE.MeshBasicMaterial({ color: ORANGE, transparent: true, opacity: 0.6, side: THREE.DoubleSide }));
+  ring.rotation.x = -Math.PI / 2; ring.position.set(1.1, 1.62, 0); model.add(ring);
+  const drag = dragRotate(renderer.domElement);
+  const tick = (dt, now) => {
+    const t = reduced ? 0 : now;
+    pin.position.set(1.1, 1.75 + Math.abs(Math.sin(t * 2)) * 0.25, 0);
+    pin.rotation.y = t * 0.8;
+    const r = (t % 1.6) / 1.6; ring.scale.setScalar(1 + r * 2.2); ring.material.opacity = 0.6 * (1 - r);
+    model.rotation.y = 0.4 + drag.step(dt, 0.06);
+    const d = camera.aspect < 1 ? 19 : 15;
+    camera.position.set(d * 0.5, d * 0.62, d * 0.62);
+    camera.lookAt(0.3, 0.3, 0);
+  };
+  const l = loop(stage, renderer, scene, camera, tick);
+  stage.classList.add("is-live"); l.start();
+}
+
 if (webglOK() && !window.__noAutoScenes) {
   const run = (id, fn, ...args) => {
     const el = document.getElementById(id);
@@ -1494,5 +1596,7 @@ if (webglOK() && !window.__noAutoScenes) {
   run("supply-net", networkScene);
   run("supply-depot", depotScene);
   run("rates-stage", ratesScene);
+  run("tender-stage", tenderScene);
+  run("contact-stage", contactScene);
   run("design-stage", designStudioScene, () => (document.getElementById("design-grid") || {}).dataset?.active);
 }
