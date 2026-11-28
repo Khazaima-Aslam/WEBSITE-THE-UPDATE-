@@ -823,7 +823,7 @@
     const f = e.target.files[0];
     if (!f) return;
     if (f.size > 10 * 1024 * 1024) {
-      toast("File is larger than 10 MB — please compress or email it to info@ckabuildstruct.com.", { warn: true });
+      toast("File is larger than 10 MB — please compress or email it to info@thebuildstruct.com.", { warn: true });
       e.target.value = "";
       return;
     }

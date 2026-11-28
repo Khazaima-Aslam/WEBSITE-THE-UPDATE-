@@ -15,9 +15,9 @@ const SITE = {
   tagline: "Smart Materials. Trusted Designs. Competitive Procurement.",
   phone: "+92 315 5387676",
   whatsapp: "923155387676",
-  email: "info@ckabuildstruct.com",
-  supplierEmail: "suppliers@ckabuildstruct.com",
-  designEmail: "design@ckabuildstruct.com",
+  email: "info@thebuildstruct.com",
+  supplierEmail: "suppliers@thebuildstruct.com",
+  designEmail: "design@thebuildstruct.com",
   location: "Rawalpindi / Islamabad, Pakistan",
 };
 

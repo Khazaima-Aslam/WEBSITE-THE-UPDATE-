@@ -136,27 +136,77 @@ function heroScene(stage) {
     [3.6, 0.9, 2.2, 0.75, 0.15], [3.6, 0.9, 2.2, 0.75, 0.15],
     [2.6, 0.9, 2.6, -0.25, 0.05], [2.6, 0.9, 2.6, -0.25, 0.05],
   ];
+  // podium details: glazed lobby, entrance canopy, a few trees on the plinth
+  const glass = paper(0x3a3a40, 0.25);
+  const box = (parent, w, h, d, x, y, z, mat, edge = 0x111111, eo = 0.8) => {
+    const b = block(new THREE.BoxGeometry(w, h, d), mat, edge, eo);
+    b.position.set(x, y + h / 2, z); parent.add(b); return b;
+  };
+  const lobby = new THREE.Group(); model.add(lobby); parts.push({ obj: lobby, y: 0 });
+  box(lobby, 3.0, 0.62, 0.03, -0.2, 0.34, 1.712, glass, 0x111111, 0.35);
+  box(lobby, 1.7, 0.06, 0.9, 0.35, 1.0, 2.05, white, 0x111111, 0.7);
+  [-0.4, 1.1].forEach((x) => box(lobby, 0.05, 0.82, 0.05, x, 0.18, 2.42, grey, 0x111111, 0.4));
+  [[-2.5, 2.3, 0.85], [2.4, 2.4, 0.7], [2.5, -2.3, 0.8], [-2.6, -0.6, 0.65]].forEach(([x, z, sc]) => {
+    const t = new THREE.Group(); t.position.set(x, 0.18, z); t.scale.setScalar(sc); lobby.add(t);
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.5, 8), grey); trunk.position.y = 0.25; trunk.castShadow = true; t.add(trunk);
+    const crown = block(new THREE.IcosahedronGeometry(0.4, 1), white, 0x111111, 0.3); crown.position.y = 0.78; t.add(crown);
+  });
+
+  // floors: slab + volume + ribbon glazing + mullions, each dropping in as one piece
   let y = 1.28;
   floors.forEach(([w, h, d, x, z], i) => {
-    add(w + 0.16, 0.08, d + 0.16, x, y, z, grey, 0x111111, 0.5);      // slab
-    add(w, h - 0.08, d, x, y + 0.08, z, i === 3 ? accent : white,
-        i === 3 ? 0x7a2400 : 0x111111, i === 3 ? 0.5 : 0.8);
+    const f = new THREE.Group(); model.add(f);
+    const hot = i === 3;
+    box(f, w + 0.16, 0.08, d + 0.16, x, 0, z, grey, 0x111111, 0.5);
+    box(f, w, h - 0.08, d, x, 0.08, z, hot ? accent : white, hot ? 0x7a2400 : 0x111111, hot ? 0.5 : 0.8);
+    const gh = (h - 0.08) * 0.46, gy = 0.08 + (h - 0.08) * 0.3;
+    box(f, w * 0.86, gh, 0.02, x, gy, z + d / 2 + 0.011, glass, 0x111111, 0.35);
+    box(f, 0.02, gh, d * 0.8, x + w / 2 + 0.011, gy, z, glass, 0x111111, 0.35);
+    const m = [];
+    for (let k = 1; k < 6; k++) { const mx = x - w * 0.43 + (w * 0.86 * k) / 6; m.push(new THREE.Vector3(mx, gy, z + d / 2 + 0.024), new THREE.Vector3(mx, gy + gh, z + d / 2 + 0.024)); }
+    for (let k = 1; k < 4; k++) { const mz = z - d * 0.4 + (d * 0.8 * k) / 4; m.push(new THREE.Vector3(x + w / 2 + 0.024, gy, mz), new THREE.Vector3(x + w / 2 + 0.024, gy + gh, mz)); }
+    f.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(m), edgeMat(0xffffff, hot ? 0.5 : 0.35)));
+    f.position.y = y; parts.push({ obj: f, y });
     y += h;
   });
-  add(1.0, 0.7, 1.0, 0.1, y, -0.1, dark, 0x000000, 0.4);       // roof plant
-  // crane mast + jib: a quiet nod to "still being built"
-  const mast = new THREE.Group();
-  const lineM = edgeMat(0x111111, 0.9);
-  const mastGeo = new THREE.BoxGeometry(0.16, y + 2.2, 0.16);
-  mast.add(new THREE.LineSegments(new THREE.EdgesGeometry(mastGeo), lineM));
-  mast.position.set(-2.4, (y + 2.2) / 2, -1.6);
-  const jib = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(4.2, 0.12, 0.12)), lineM);
-  jib.position.set(1.2, (y + 2.2) / 2 - 0.06, 0);
-  mast.add(jib);
-  const cable = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(2.9, (y + 2.2) / 2 - 0.1, 0), new THREE.Vector3(2.9, (y + 2.2) / 2 - 1.4, 0)]), lineM);
-  mast.add(cable);
-  model.add(mast);
-  parts.push({ obj: mast, y: mast.position.y });
+  // roof: parapet, plant room and a water tank
+  const roofG = new THREE.Group(); model.add(roofG);
+  const [rw, , rd, rx, rz] = floors[floors.length - 1];
+  box(roofG, rw + 0.16, 0.12, 0.06, rx, 0.08, rz + (rd + 0.1) / 2, grey, 0x111111, 0.5);
+  box(roofG, rw + 0.16, 0.12, 0.06, rx, 0.08, rz - (rd + 0.1) / 2, grey, 0x111111, 0.5);
+  box(roofG, 0.06, 0.12, rd + 0.1, rx + (rw + 0.1) / 2, 0.08, rz, grey, 0x111111, 0.5);
+  box(roofG, 0.06, 0.12, rd + 0.1, rx - (rw + 0.1) / 2, 0.08, rz, grey, 0x111111, 0.5);
+  box(roofG, 0.9, 0.42, 0.7, rx - 0.35, 0.08, rz - 0.35, paper(0x2a2a2d, 0.6), 0x000000, 0.5);
+  const tank = block(new THREE.CylinderGeometry(0.22, 0.22, 0.36, 24), white, 0x111111, 0.4); tank.position.set(rx + 0.6, 0.26, rz + 0.45); roofG.add(tank);
+  roofG.position.y = y; parts.push({ obj: roofG, y });
+
+  // tower crane: lattice mast and jib, cab, counterweight, trolley and a swinging load
+  const crane = new THREE.Group(); model.add(crane);
+  const H = y + 2.0;
+  crane.position.set(-2.5, 0, -1.7);
+  const cbase = block(new THREE.BoxGeometry(0.7, 0.18, 0.7), grey, 0x111111, 0.5); cbase.position.y = 0.27; crane.add(cbase);
+  const mastT = truss(H, 0.28, 0.3, 0x111111, 0.7); mastT.rotation.z = Math.PI / 2; mastT.position.y = 0.36; crane.add(mastT);
+  const slew = new THREE.Group(); slew.position.y = H + 0.36; crane.add(slew);
+  const jibT = truss(5.2, 0.22, 0.34, 0x111111, 0.7); jibT.position.y = 0.3; slew.add(jibT);
+  const cj = truss(1.6, 0.22, 0.32, 0x111111, 0.7); cj.rotation.z = Math.PI; cj.position.set(0, 0.3, 0); slew.add(cj);
+  const cab = block(new THREE.BoxGeometry(0.38, 0.32, 0.34), white, 0x111111, 0.8); cab.position.set(0.12, 0.02, 0.3); slew.add(cab);
+  const cw = block(new THREE.BoxGeometry(0.46, 0.42, 0.38), paper(0x2a2a2d, 0.6), 0x000000, 0.5); cw.position.set(-1.35, 0.12, 0); slew.add(cw);
+  slew.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints([
+    new THREE.Vector3(0, 0.41, 0), new THREE.Vector3(0, 1.2, 0), new THREE.Vector3(0, 1.2, 0), new THREE.Vector3(3.6, 0.41, 0),
+    new THREE.Vector3(0, 1.2, 0), new THREE.Vector3(-1.5, 0.41, 0)]), edgeMat(0x111111, 0.55)));
+  const trolley = block(new THREE.BoxGeometry(0.24, 0.1, 0.28), white, 0x111111, 0.8); slew.add(trolley);
+  const hookGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
+  slew.add(new THREE.Line(hookGeo, edgeMat(0x111111, 0.7)));
+  const load = block(new THREE.BoxGeometry(0.5, 0.18, 0.34), accent, 0x7a2400, 0.5); slew.add(load);
+  crane.position.y = 0; parts.push({ obj: crane, y: 0 });
+  const craneTick = (t) => {
+    slew.rotation.y = 0.35 + Math.sin(t * 0.25) * 0.55;
+    const r = 3.0 + Math.sin(t * 0.4) * 1.0, drop = 1.5 + Math.sin(t * 0.55) * 0.7;
+    trolley.position.set(r, 0.17, 0);
+    load.position.set(r, -drop, 0); load.rotation.y = Math.sin(t * 0.9) * 0.2;
+    hookGeo.attributes.position.setXYZ(0, r, 0.12, 0); hookGeo.attributes.position.setXYZ(1, r, -drop + 0.18, 0);
+    hookGeo.attributes.position.needsUpdate = true;
+  };
 
   model.position.y = -0.2;
 
@@ -177,7 +227,7 @@ function heroScene(stage) {
   const base0 = camera.position.clone();
   const base = base0.clone();
   const tick = (dt, now) => {
-    const k = camera.aspect < 0.9 ? 1.25 : camera.aspect < 1.2 ? 1.1 : 1;
+    const k = camera.aspect < 0.9 ? 1.38 : camera.aspect < 1.2 ? 1.22 : 1.12;
     base.copy(base0).multiplyScalar(k);
     const t = now - t0;
     parts.forEach((p) => {
@@ -185,11 +235,12 @@ function heroScene(stage) {
       if (k > 0) p.obj.visible = true;
       p.obj.position.y = p.y + (1 - ease(k)) * 6;
     });
+    craneTick(reduced ? 2 : now);
     model.rotation.y = -0.35 + drag.step(dt, 0.12);
     camX += (mx * 1.6 - camX) * Math.min(1, dt * 3);
     camY += (-my * 1.0 - camY) * Math.min(1, dt * 3);
     camera.position.set(base.x + camX, base.y + camY, base.z - camX * 0.5);
-    camera.lookAt(0, 3, 0);
+    camera.lookAt(0, 3.5, 0);
   };
   if (reduced) model.rotation.y = -0.35;
   const l = loop(stage, renderer, scene, camera, tick);
