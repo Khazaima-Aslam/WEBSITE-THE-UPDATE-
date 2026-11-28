@@ -9,7 +9,7 @@
   sets.forEach(function (set, n) {
     var slides = Array.prototype.slice.call(set.children);
     if (!slides.length) return;
-    var i = 0, timer = null, visible = false, hovering = false;
+    var i = 0, timer = null, kick = null, visible = false, hovering = false;
     slides[0].classList.add("is-on");
     if (reduced || slides.length < 2) return;
     var every = parseInt(set.getAttribute("data-slides"), 10) || (3600 + n * 700);
@@ -24,8 +24,8 @@
     }
     function sync() {
       var run = visible && !hovering && !document.hidden;
-      if (run && !timer) timer = setInterval(next, every);
-      if (!run && timer) { clearInterval(timer); timer = null; }
+      if (run && !timer) { kick = setTimeout(next, 900); timer = setInterval(next, every); }
+      if (!run && timer) { clearInterval(timer); clearTimeout(kick); timer = null; }
     }
     var tile = set.closest(".bs-tile") || set;
     tile.addEventListener("mouseenter", function () { hovering = true; sync(); });
