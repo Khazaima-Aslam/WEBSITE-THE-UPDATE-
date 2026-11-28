@@ -6,6 +6,7 @@
    3. #plan-stage  — a floor plan whose walls rise into a house as you scroll.
    4. #frame-stage — an RCC frame with a load path sweeping down it.
    5. #mark-stage  — the logo mark, extruded, opening into an exploded view.
+   6–9. #svc-*     — construction service tabs: site, design, online, extras.
    White "architectural model" surfaces with black edges, one orange element.
    Renders only while on screen; static frame for reduced motion. */
 import * as THREE from "../vendor/three.module.min.js";
@@ -536,6 +537,346 @@ function markScene(stage) {
   l.start();
 }
 
+/* ─────────────── 6–9 · construction service models ───────────────
+   One small model per service tab, in the same paper-and-ink style as
+   the RCC frame. Each lives in a hidden tab until selected; the loop's
+   observers pick it up when the tab becomes visible. */
+const clamp01 = (v) => Math.max(0, Math.min(1, v));
+const smooth = (t) => t * t * (3 - 2 * t);
+const seg = (u, a, b) => smooth(clamp01((u - a) / (b - a)));
+
+/* a rectangular lattice along +x, as line segments */
+function truss(len, w, step, color = 0x111111, o = 0.75) {
+  const p = [], h = w / 2, n = Math.max(1, Math.round(len / step)), s = len / n;
+  const C = [[-h, -h], [h, -h], [h, h], [-h, h]];
+  const v = (x, c) => new THREE.Vector3(x, c[0], c[1]);
+  for (let k = 0; k < 4; k++) p.push(v(0, C[k]), v(len, C[k]));
+  for (let i = 0; i <= n; i++) for (let k = 0; k < 4; k++) p.push(v(i * s, C[k]), v(i * s, C[(k + 1) % 4]));
+  for (let i = 0; i < n; i++) for (let k = 0; k < 4; k++) {
+    const a = C[k], b = C[(k + 1) % 4];
+    i % 2 ? p.push(v(i * s, a), v((i + 1) * s, b)) : p.push(v(i * s, b), v((i + 1) * s, a));
+  }
+  return new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(p), edgeMat(color, o));
+}
+
+function serviceStage(stage, build) {
+  const renderer = makeRenderer(stage);
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0xd9d9de, 1.6));
+  const sun = new THREE.DirectionalLight(0xffffff, 2.1);
+  sun.position.set(5, 11, 7); sun.castShadow = true;
+  sun.shadow.mapSize.set(1024, 1024);
+  Object.assign(sun.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7, near: 1, far: 30 });
+  sun.shadow.radius = 5; sun.shadow.bias = -0.0008;
+  scene.add(sun);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.ShadowMaterial({ opacity: 0.1 }));
+  ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+  const model = new THREE.Group(); scene.add(model);
+
+  const cfg = build(model, scene);
+  const { tick, dist = 13, look = [0, 1.2, 0], yaw = 0.6, still = 0 } = cfg;
+  const drag = dragRotate(renderer.domElement);
+  const l = loop(stage, renderer, scene, camera, (dt, now) => {
+    tick(reduced ? still : now, dt);
+    model.rotation.y = yaw + drag.step(dt, 0.12);
+    const d = camera.aspect < 1 ? dist * 1.3 : camera.aspect < 1.2 ? dist * 1.12 : dist;
+    camera.position.set(look[0] + d * 0.62, look[1] + d * 0.42, look[2] + d * 0.66);
+    camera.lookAt(look[0], look[1], look[2]);
+  });
+  stage.classList.add("is-live");
+  l.start();
+}
+
+/* site services — a frame going up, a tower crane lifting the next load */
+function siteScene(stage) {
+  serviceStage(stage, (model) => {
+    const white = paper(0xf3f3f5, 0.8), grey = paper(0xe2e2e6), ink = 0x111111;
+    const span = 1.25, storey = 0.95, bx = 3, bz = 2;
+    const ox = (bx * span) / 2, oz = (bz * span) / 2;
+    const colGeo = new THREE.BoxGeometry(0.13, storey, 0.13);
+    const top = [];
+    const footing = block(new THREE.BoxGeometry(bx * span + 0.7, 0.12, bz * span + 0.7), grey, ink, 0.35);
+    footing.position.y = 0.06; model.add(footing);
+    for (let f = 0; f < 3; f++) {
+      const y0 = 0.12 + f * storey;
+      for (let i = 0; i <= bx; i++) for (let j = 0; j <= bz; j++) {
+        const c = block(colGeo, white, ink, 0.7);
+        c.position.set(i * span - ox, y0 + storey / 2, j * span - oz);
+        model.add(c);
+        if (f === 2) top.push({ g: c, y0, d: (i + j) * 0.03 });
+      }
+      const slab = block(new THREE.BoxGeometry(bx * span + 0.25, 0.09, bz * span + 0.25), f === 2 ? white : grey, ink, 0.55);
+      slab.position.set(0, y0 + storey + 0.045, 0); model.add(slab);
+      if (f === 2) top.push({ g: slab, slab: true, y: slab.position.y });
+    }
+    // scaffold on the front face
+    const sp = [], sx = ox + 0.35, sz = oz + 0.4;
+    for (let x = -sx; x <= sx + 0.01; x += (2 * sx) / 6) sp.push(new THREE.Vector3(x, 0.12, sz), new THREE.Vector3(x, 3.2, sz));
+    for (let y = 0.6; y <= 3.21; y += 0.65) sp.push(new THREE.Vector3(-sx, y, sz), new THREE.Vector3(sx, y, sz));
+    for (let k = 0; k < 6; k += 2) {
+      const x0 = -sx + (2 * sx / 6) * k, x1 = x0 + (2 * sx / 6);
+      sp.push(new THREE.Vector3(x0, 0.6, sz), new THREE.Vector3(x1, 1.9, sz));
+    }
+    model.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(sp), edgeMat(0x8e8e93, 0.6)));
+    // pallet of blocks on the ground
+    for (let i = 0; i < 6; i++) {
+      const b = block(new THREE.BoxGeometry(0.34, 0.2, 0.22), grey, ink, 0.5);
+      b.position.set(ox + 1.0 + (i % 3) * 0.36, 0.1 + Math.floor(i / 3) * 0.21, oz - 0.2);
+      model.add(b);
+    }
+    // tower crane
+    const crane = new THREE.Group(); crane.position.set(-ox - 1.1, 0, -oz - 0.6); model.add(crane);
+    const H = 5.4;
+    const base = block(new THREE.BoxGeometry(0.8, 0.2, 0.8), grey, ink, 0.5); base.position.y = 0.1; crane.add(base);
+    const mast = truss(H, 0.3, 0.32); mast.rotation.z = Math.PI / 2; mast.position.y = 0.2; crane.add(mast);
+    const slew = new THREE.Group(); slew.position.y = H + 0.2; crane.add(slew);
+    const cab = block(new THREE.BoxGeometry(0.42, 0.34, 0.36), white, ink, 0.8); cab.position.set(0.1, 0.05, 0.3); slew.add(cab);
+    const jib = truss(5.4, 0.24, 0.36); jib.position.set(0, 0.32, 0); slew.add(jib);
+    const cjib = truss(1.7, 0.24, 0.34); cjib.rotation.z = Math.PI; cjib.position.set(0, 0.32, 0); slew.add(cjib);
+    const weight = block(new THREE.BoxGeometry(0.5, 0.45, 0.4), paper(0x2a2a2d, 0.6), ink, 0.6); weight.position.set(-1.45, 0.12, 0); slew.add(weight);
+    const apex = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3(0, 0.44, 0), new THREE.Vector3(0, 1.3, 0),
+      new THREE.Vector3(0, 1.3, 0), new THREE.Vector3(3.8, 0.44, 0),
+      new THREE.Vector3(0, 1.3, 0), new THREE.Vector3(-1.6, 0.44, 0)]), edgeMat(ink, 0.6));
+    slew.add(apex);
+    const trolley = block(new THREE.BoxGeometry(0.26, 0.12, 0.3), white, ink, 0.8); slew.add(trolley);
+    const cableGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
+    const cable = new THREE.Line(cableGeo, edgeMat(ink, 0.7)); slew.add(cable);
+    const load = block(new THREE.BoxGeometry(0.62, 0.22, 0.4), paper(ORANGE, 0.5), 0x7a2400, 0.5); slew.add(load);
+
+    // the crane swings from the stack to the top floor and back
+    const target = new THREE.Vector3(0.2, 0, 0.1); // top floor, in model space
+    const toSlew = (v) => new THREE.Vector3(v.x - crane.position.x, 0, v.z - crane.position.z);
+    const a1 = toSlew(new THREE.Vector3(ox + 1.36, 0, oz - 0.2)), a2 = toSlew(target);
+    const ang = (v) => -Math.atan2(v.z, v.x), r1 = Math.hypot(a1.x, a1.z), r2 = Math.hypot(a2.x, a2.z);
+    const T = 9;
+    return {
+      dist: 20, look: [-0.7, 2.5, 0], yaw: 0.35, still: 5.2,
+      tick(now) {
+        const u = (now % T) / T;
+        // 0–.15 hook at stack · .15–.45 lift + swing · .45–.6 lower · .6–.9 back · rest
+        const go = seg(u, 0.12, 0.45), back = seg(u, 0.62, 0.92);
+        const s = go * (1 - back);
+        slew.rotation.y = ang(a1) + (ang(a2) - ang(a1)) * s;
+        const r = r1 + (r2 - r1) * s;
+        trolley.position.set(r, 0.18, 0);
+        const lift = seg(u, 0.1, 0.22) * (1 - seg(u, 0.45, 0.58)) + seg(u, 0.6, 0.7) * (1 - seg(u, 0.88, 1));
+        const low = s > 0.5 ? 3.25 : 0.42;               // top slab vs. ground stack, in world y
+        const yWorld = low + lift * (s > 0.5 ? 1.0 : 2.6);
+        const yLocal = yWorld - (H + 0.2);
+        load.position.set(r, yLocal, 0);
+        load.visible = u < 0.58 || u > 0.98;
+        cableGeo.attributes.position.setXYZ(0, r, 0.12, 0);
+        cableGeo.attributes.position.setXYZ(1, r, yLocal + 0.11, 0);
+        cableGeo.attributes.position.needsUpdate = true;
+        // top floor columns rise once the load lands
+        top.forEach((p) => {
+          const k = Math.max(0.001, seg(u, 0.55 + p.d * 0.3, 0.75 + p.d * 0.3) * (1 - seg(u, 0.95, 1)) + (u < 0.1 ? 1 - seg(u, 0, 0.001) : 0));
+          if (p.slab) { p.g.visible = k > 0.95; return; }
+          p.g.scale.y = k; p.g.position.y = p.y0 + (storey * k) / 2;
+        });
+      },
+    };
+  });
+}
+
+/* design services — a house model separating into its drawn layers */
+function designScene(stage) {
+  serviceStage(stage, (model) => {
+    const white = paper(0xf4f4f6, 0.85), grey = paper(0xe3e3e7), glass = paper(0x2c2c30, 0.35), ink = 0x111111;
+    const layers = [];
+    const L = (i) => { const g = new THREE.Group(); model.add(g); layers[i] = g; return g; };
+    // 0 · plinth with the plan drawn on it
+    const l0 = L(0);
+    const plinth = block(new THREE.BoxGeometry(5.6, 0.14, 4.4), grey, ink, 0.35); plinth.position.y = 0.07; l0.add(plinth);
+    const W = [[-2.3, -1.7, 2.3, -1.7], [2.3, -1.7, 2.3, 1.7], [2.3, 1.7, 0.9, 1.7], [-0.6, 1.7, -2.3, 1.7], [-2.3, 1.7, -2.3, -1.7],
+      [-0.4, -1.7, -0.4, 0.3], [-2.3, 0, -1.1, 0], [0.9, 1.7, 0.9, 0.7]];
+    const pl = [];
+    W.forEach(([a, b, c, d]) => pl.push(new THREE.Vector3(a, 0.145, b), new THREE.Vector3(c, 0.145, d)));
+    l0.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pl), edgeMat(ink, 0.6)));
+    // 1 · ground floor walls, glazing and the orange front door
+    const l1 = L(1), h1 = 1.15;
+    W.forEach(([x1, z1, x2, z2]) => {
+      const len = Math.hypot(x2 - x1, z2 - z1);
+      const w = block(new THREE.BoxGeometry(len + 0.12, h1, 0.12), white, ink, 0.75);
+      w.position.set((x1 + x2) / 2, 0.14 + h1 / 2, (z1 + z2) / 2);
+      w.rotation.y = -Math.atan2(z2 - z1, x2 - x1); l1.add(w);
+    });
+    const gl = block(new THREE.BoxGeometry(0.85, 0.9, 0.04), glass, ink, 0.6); gl.position.set(-0.15, 0.14 + 0.5, 1.7); l1.add(gl);
+    const door = block(new THREE.BoxGeometry(0.55, 0.95, 0.06), paper(ORANGE, 0.5), 0x7a2400, 0.5);
+    door.position.set(0.6, 0.14 + 0.475, 1.7); l1.add(door);
+    // 2 · first floor slab, cantilevered
+    const l2 = L(2);
+    const s1 = block(new THREE.BoxGeometry(5.2, 0.12, 3.9), white, ink, 0.6); s1.position.set(0.35, 0.14 + h1 + 0.06, 0); l2.add(s1);
+    // 3 · upper volume with a ribbon window
+    const l3 = L(3), y3 = 0.14 + h1 + 0.12;
+    const up = block(new THREE.BoxGeometry(3.4, 1.05, 3.5), white, ink, 0.75); up.position.set(1.05, y3 + 0.525, -0.05); l3.add(up);
+    const rib = block(new THREE.BoxGeometry(2.8, 0.36, 0.04), glass, ink, 0.6); rib.position.set(1.05, y3 + 0.55, 1.72); l3.add(rib);
+    const rib2 = block(new THREE.BoxGeometry(0.04, 0.36, 2.4), glass, ink, 0.6); rib2.position.set(2.77, y3 + 0.55, 0); l3.add(rib2);
+    // 4 · roof
+    const l4 = L(4);
+    const roof = block(new THREE.BoxGeometry(3.8, 0.1, 3.9), grey, ink, 0.6); roof.position.set(1.05, y3 + 1.1, -0.05); l4.add(roof);
+    const T = 7;
+    return {
+      dist: 17.5, look: [0.2, 2.1, 0], yaw: 0.5, still: 3.6,
+      tick(now) {
+        const u = (now % T) / T;
+        const k = seg(u, 0.22, 0.42) * (1 - seg(u, 0.72, 0.92));
+        layers.forEach((g, i) => { g.position.y = i * 0.62 * k; });
+      },
+    };
+  });
+}
+
+/* online services — drawings and quotations travelling laptop → phone */
+function onlineScene(stage) {
+  const tex = (w, h, draw) => {
+    const c = document.createElement("canvas"); c.width = w; c.height = h;
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+    t.draw = (...a) => { draw(c.getContext("2d"), w, h, ...a); t.needsUpdate = true; };
+    return t;
+  };
+  serviceStage(stage, (model) => {
+    const light = paper(0xe9e9ec, 0.6), ink = 0x111111;
+    // screen: a plan on the left, a BOQ filling in on the right
+    const screen = tex(640, 400, (g, w, h, rows) => {
+      g.fillStyle = "#fff"; g.fillRect(0, 0, w, h);
+      g.strokeStyle = "#ececf0"; g.lineWidth = 1;
+      for (let x = 0; x < 300; x += 20) { g.beginPath(); g.moveTo(x + 20, 30); g.lineTo(x + 20, h - 30); g.stroke(); }
+      for (let y = 30; y < h - 20; y += 20) { g.beginPath(); g.moveTo(20, y); g.lineTo(320, y); g.stroke(); }
+      g.strokeStyle = "#111"; g.lineWidth = 5;
+      g.strokeRect(50, 70, 240, 260);
+      g.beginPath(); g.moveTo(150, 70); g.lineTo(150, 220); g.moveTo(50, 200); g.lineTo(120, 200); g.moveTo(150, 260); g.lineTo(150, 330);
+      g.moveTo(200, 330); g.lineTo(200, 250); g.lineTo(290, 250); g.stroke();
+      g.fillStyle = "#111"; g.font = "600 22px sans-serif"; g.fillText("BOQ", 360, 66);
+      for (let i = 0; i < 8; i++) {
+        const y = 96 + i * 30, on = i < rows;
+        g.fillStyle = on ? "#d2d2d7" : "#f2f2f5"; g.fillRect(360, y, 150, 12);
+        g.fillStyle = on ? "#111" : "#f2f2f5"; g.fillRect(540, y, 60, 12);
+      }
+      g.fillStyle = rows >= 8 ? "#ff4f00" : "#f2f2f5"; g.fillRect(360, 352, 240, 16);
+    });
+    const phoneTex = tex(200, 400, (g, w, h, n) => {
+      g.fillStyle = "#fff"; g.fillRect(0, 0, w, h);
+      const bub = (y, right, wd, col) => { g.fillStyle = col; g.beginPath(); g.roundRect(right ? w - 16 - wd : 16, y, wd, 34, 14); g.fill(); };
+      bub(40, false, 120, "#e9e9ec"); bub(86, true, 100, "#111");
+      if (n > 0) bub(132, false, 96, "#e9e9ec");
+      if (n > 1) bub(178, false, 130, "#e9e9ec");
+      if (n > 2) { bub(224, false, 110, "#ff4f00"); g.fillStyle = "#fff"; g.font = "600 15px sans-serif"; g.fillText("Quote.pdf", 30, 246); }
+    });
+    // laptop
+    const lap = new THREE.Group(); lap.position.set(-0.9, 0, 0); model.add(lap);
+    const base = block(new THREE.BoxGeometry(3.2, 0.1, 2.1), light, ink, 0.7); base.position.y = 0.05; lap.add(base);
+    const keys = new THREE.Mesh(new THREE.PlaneGeometry(2.7, 0.95), new THREE.MeshStandardMaterial({ color: 0xd8d8dc, roughness: 0.9 }));
+    keys.rotation.x = -Math.PI / 2; keys.position.set(0, 0.102, -0.35); lap.add(keys);
+    const pad = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.PlaneGeometry(1.0, 0.55)), edgeMat(0x8e8e93, 0.8));
+    pad.rotation.x = -Math.PI / 2; pad.position.set(0, 0.103, 0.55); lap.add(pad);
+    const hinge = new THREE.Group(); hinge.position.set(0, 0.1, -1.05); hinge.rotation.x = -0.22; lap.add(hinge);
+    const lid = block(new THREE.BoxGeometry(3.2, 2.05, 0.07), light, ink, 0.7); lid.position.set(0, 1.025, 0); hinge.add(lid);
+    const face = new THREE.Mesh(new THREE.PlaneGeometry(3.0, 1.85), new THREE.MeshBasicMaterial({ map: screen, toneMapped: false }));
+    face.position.set(0, 1.03, 0.037); hinge.add(face);
+    // phone, leaning on a small stand
+    const ph = new THREE.Group(); ph.position.set(2.0, 0, 0.6); ph.rotation.y = 0.35; model.add(ph);
+    const stand = block(new THREE.BoxGeometry(0.7, 0.1, 0.5), paper(0xe2e2e6), ink, 0.5); stand.position.y = 0.05; ph.add(stand);
+    const tilt = new THREE.Group(); tilt.position.set(0, 0.1, 0); tilt.rotation.x = -0.3; ph.add(tilt);
+    const body = block(new THREE.BoxGeometry(0.72, 1.44, 0.07), paper(0x1a1a1c, 0.5), ink, 0.6); body.position.y = 0.72; tilt.add(body);
+    const pface = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 1.3), new THREE.MeshBasicMaterial({ map: phoneTex, toneMapped: false }));
+    pface.position.set(0, 0.72, 0.037); tilt.add(pface);
+    // three sheets in flight
+    const sheets = [0, 1, 2].map((i) => {
+      const geo = new THREE.BoxGeometry(0.42, 0.56, 0.01);
+      const s = block(geo, paper(i === 2 ? ORANGE : 0xffffff, 0.6), i === 2 ? 0x7a2400 : ink, 0.7);
+      s.children.forEach((c) => { c.material = c.material.clone(); c.material.transparent = true; });
+      model.add(s); return s;
+    });
+    const A = new THREE.Vector3(-0.9, 1.4, -0.7), B = new THREE.Vector3(1.85, 1.0, 0.75), M = new THREE.Vector3(0.4, 3.0, 0);
+    const curve = new THREE.QuadraticBezierCurve3(A, M, B);
+    const T = 6;
+    let lastRows = -1, lastN = -1;
+    return {
+      dist: 11, look: [0.3, 0.9, 0], yaw: 0.25, still: 5.4,
+      tick(now) {
+        const u = (now % T) / T;
+        const rows = Math.min(8, Math.floor(u * 16));
+        if (rows !== lastRows) { screen.draw(rows); lastRows = rows; }
+        let n = 0;
+        sheets.forEach((s, i) => {
+          const t = clamp01((u - 0.5 - i * 0.12) / 0.22);
+          s.visible = t > 0 && t < 1;
+          if (t >= 1) n = i + 1;
+          s.position.copy(curve.getPoint(smooth(t)));
+          s.rotation.set(-0.3, -0.5 + t * 0.6, Math.sin(t * Math.PI) * 0.5);
+          const o = Math.min(1, Math.sin(t * Math.PI) * 3);
+          s.children.forEach((c) => { c.material.opacity = (c.isLineSegments ? 0.7 : 1) * o; });
+        });
+        if (u < 0.5) n = 0;
+        if (n !== lastN) { phoneTex.draw(n); lastN = n; }
+      },
+    };
+  });
+}
+
+/* additional services — a cube under test, and the keys at handover */
+function extrasScene(stage) {
+  serviceStage(stage, (model) => {
+    const white = paper(0xf3f3f5, 0.8), grey = paper(0xe2e2e6), metal = paper(0x9a9aa0, 0.45), ink = 0x111111;
+    const press = new THREE.Group(); press.position.set(-0.9, 0, 0); model.add(press);
+    const base = block(new THREE.BoxGeometry(2.0, 0.42, 1.4), white, ink, 0.75); base.position.y = 0.21; press.add(base);
+    [-0.72, 0.72].forEach((x) => {
+      const c = block(new THREE.CylinderGeometry(0.075, 0.075, 2.7, 20), metal, ink, 0.25); c.position.set(x, 0.42 + 1.35, 0); press.add(c);
+    });
+    const head = block(new THREE.BoxGeometry(2.0, 0.36, 0.6), white, ink, 0.75); head.position.y = 0.42 + 2.7; press.add(head);
+    const lower = block(new THREE.CylinderGeometry(0.42, 0.42, 0.08, 32), metal, ink, 0.4); lower.position.y = 0.46; press.add(lower);
+    const ram = new THREE.Group(); press.add(ram);
+    const rod = block(new THREE.CylinderGeometry(0.2, 0.2, 1.2, 28), metal, ink, 0.3); rod.position.y = 0.6; ram.add(rod);
+    const platen = block(new THREE.CylinderGeometry(0.42, 0.42, 0.08, 32), metal, ink, 0.4); platen.position.y = 0; ram.add(platen);
+    const cubeMat = paper(0xd9d9dd, 0.95);
+    const cube = block(new THREE.BoxGeometry(0.56, 0.56, 0.56), cubeMat, ink, 0.6); cube.position.y = 0.5 + 0.28; press.add(cube);
+    const grey3 = new THREE.Color(0xd9d9dd), hot = new THREE.Color(ORANGE);
+    // gauge dial on the base
+    const dial = new THREE.Mesh(new THREE.CircleGeometry(0.16, 32), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+    dial.position.set(0.55, 0.24, 0.701); press.add(dial);
+    const ring = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.CircleGeometry(0.16, 32)), edgeMat(ink, 0.8)); ring.position.copy(dial.position); press.add(ring);
+    const needle = new THREE.Mesh(new THREE.PlaneGeometry(0.02, 0.13), new THREE.MeshBasicMaterial({ color: 0x111111 }));
+    needle.geometry.translate(0, 0.055, 0); needle.position.set(0.55, 0.24, 0.703); press.add(needle);
+
+    // handover: a document set with the keys on top
+    const docs = new THREE.Group(); docs.position.set(1.45, 0, 0.35); docs.rotation.y = 0.35; model.add(docs);
+    for (let i = 0; i < 4; i++) {
+      const d = block(new THREE.BoxGeometry(1.15, 0.05, 1.55), i === 3 ? white : grey, ink, 0.6);
+      d.position.set(i * 0.02, 0.025 + i * 0.052, -i * 0.015); d.rotation.y = (i % 2 ? -1 : 1) * 0.04; docs.add(d);
+    }
+    const lines = [];
+    for (let i = 0; i < 6; i++) { const z = -0.55 + i * 0.16, w = i === 0 ? 0.5 : 0.85; lines.push(new THREE.Vector3(-0.45, 0.235, z), new THREE.Vector3(-0.45 + w, 0.235, z)); }
+    docs.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(lines), edgeMat(0x8e8e93, 0.8)));
+    const key = new THREE.Group(); docs.add(key);
+    const keyMat = paper(0x1a1a1c, 0.4);
+    const bow = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.055, 14, 36), keyMat); bow.castShadow = true; key.add(bow);
+    const shaft = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.075, 0.05), keyMat); shaft.position.x = 0.5; shaft.castShadow = true; key.add(shaft);
+    [0.62, 0.74].forEach((x, i) => { const t = new THREE.Mesh(new THREE.BoxGeometry(0.07, i ? 0.1 : 0.14, 0.05), keyMat); t.position.set(x, -0.08 - (i ? 0 : 0.02), 0); key.add(t); });
+    key.rotation.x = -Math.PI / 2;
+    const T = 5;
+    return {
+      dist: 11.5, look: [0.1, 1.15, 0], yaw: 0.3, still: 2.4,
+      tick(now) {
+        const u = (now % T) / T;
+        const down = seg(u, 0.05, 0.35) * (1 - seg(u, 0.7, 0.92));
+        const load = seg(u, 0.35, 0.6) * (1 - seg(u, 0.68, 0.78));
+        cube.scale.set(1 + load * 0.015, 1 - load * 0.025, 1 + load * 0.015);
+        cube.position.y = 0.5 + 0.28 * cube.scale.y;
+        ram.position.y = 0.5 + 0.56 * cube.scale.y + 0.04 + (1 - down) * 0.9;
+        const Lr = 2.94 - ram.position.y - 0.04;
+        rod.scale.y = Math.max(0.05, Lr / 1.2); rod.position.y = 0.04 + Lr / 2;
+        cubeMat.color.copy(grey3).lerp(hot, load * 0.9);
+        needle.rotation.z = 1.9 - load * 3.2;
+        key.position.set(-0.15, 0.32 + Math.sin(now * 1.2) * 0.04, 0.1);
+        key.rotation.z = 0.5 + Math.sin(now * 0.8) * 0.08;
+      },
+    };
+  });
+}
+
 if (webglOK()) {
   const run = (id, fn, ...args) => {
     const el = document.getElementById(id);
@@ -547,4 +888,8 @@ if (webglOK()) {
   run("plan-stage", planScene);
   run("frame-stage", frameScene);
   run("mark-stage", markScene);
+  run("svc-site", siteScene);
+  run("svc-design", designScene);
+  run("svc-online", onlineScene);
+  run("svc-extras", extrasScene);
 }

@@ -24,7 +24,7 @@
   <link rel="apple-touch-icon" href="assets/img/logo-mark.png" />
   <link rel="preload" href="assets/fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="assets/css/styles.css?v=30" />
-  <link rel="stylesheet" href="assets/css/buildstruct.css?v=2" />
+  <link rel="stylesheet" href="assets/css/buildstruct.css?v=3" />
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to main content</a>
@@ -133,7 +133,7 @@
 
     <div class="tabpanel is-active" id="panel-site" data-reveal>
       <div class="tabpanel__grid">
-        <figure class="tabpanel__media"><img src="assets/img/building-up.webp" alt="Construction works in progress supervised by Buildstruct engineers" loading="lazy" width="700" height="525" decoding="async" /></figure>
+        <figure class="tabpanel__media tabpanel__media--3d"><div class="bs-stage bs-stage--svc" id="svc-site" role="img" aria-label="3D model of a building frame going up with a tower crane"><img class="bs-stage__photo" src="assets/img/building-up.webp" alt="Construction works in progress supervised by Buildstruct engineers" loading="lazy" width="700" height="525" decoding="async" /><span class="bs-stage__hint">Drag to rotate</span></div></figure>
         <div>
           <h3>On-ground supervision, start to finish.</h3>
           <ul class="tabpanel__list">
@@ -152,7 +152,7 @@
 
     <div class="tabpanel" id="panel-design">
       <div class="tabpanel__grid">
-        <figure class="tabpanel__media"><img src="assets/img/drawing-plans.webp" alt="Printed architectural floor plans spread across the Buildstruct design desk" loading="lazy" width="700" height="525" decoding="async" /></figure>
+        <figure class="tabpanel__media tabpanel__media--3d"><div class="bs-stage bs-stage--svc" id="svc-design" role="img" aria-label="3D house model separating into its design layers"><img class="bs-stage__photo" src="assets/img/drawing-plans.webp" alt="Printed architectural floor plans spread across the Buildstruct design desk" loading="lazy" width="700" height="525" decoding="async" /><span class="bs-stage__hint">Drag to rotate</span></div></figure>
         <div>
           <h3>Construction-ready drawings by Buildstruct architects.</h3>
           <ul class="tabpanel__list">
@@ -171,7 +171,7 @@
 
     <div class="tabpanel" id="panel-online">
       <div class="tabpanel__grid">
-        <figure class="tabpanel__media"><img src="assets/img/online-services.webp" alt="Rolled blueprints and laptop on site — Buildstruct projects managed online" loading="lazy" width="700" height="525" decoding="async" /></figure>
+        <figure class="tabpanel__media tabpanel__media--3d"><div class="bs-stage bs-stage--svc" id="svc-online" role="img" aria-label="3D laptop sending drawings and a quotation to a phone"><img class="bs-stage__photo" src="assets/img/online-services.webp" alt="Rolled blueprints and laptop on site — Buildstruct projects managed online" loading="lazy" width="700" height="525" decoding="async" /><span class="bs-stage__hint">Drag to rotate</span></div></figure>
         <div>
           <h3>Everything that doesn't need a site visit.</h3>
           <ul class="tabpanel__list">
@@ -190,7 +190,7 @@
 
     <div class="tabpanel" id="panel-additional">
       <div class="tabpanel__grid">
-        <figure class="tabpanel__media"><img src="assets/img/welding.webp" alt="Specialist tradesperson at work on a Buildstruct managed site" loading="lazy" width="700" height="525" decoding="async" /></figure>
+        <figure class="tabpanel__media tabpanel__media--3d"><div class="bs-stage bs-stage--svc" id="svc-extras" role="img" aria-label="3D concrete cube in a testing press, with handover documents and keys"><img class="bs-stage__photo" src="assets/img/welding.webp" alt="Specialist tradesperson at work on a Buildstruct managed site" loading="lazy" width="700" height="525" decoding="async" /><span class="bs-stage__hint">Drag to rotate</span></div></figure>
         <div>
           <h3>Growing with your project.</h3>
           <ul class="tabpanel__list">
@@ -206,7 +206,7 @@
 
     <div class="con-feature" data-reveal="scale">
       <div class="con-feature__media">
-        <video id="con-video" class="con-video" autoplay muted loop playsinline preload="metadata" poster="assets/img/con-poster.webp">
+        <video id="con-video" class="con-video" autoplay muted loop playsinline preload="metadata">
           <source src="assets/video/design-720.mp4" type="video/mp4" />
         </video>
         <div class="con-feature__scrim"></div>
@@ -404,6 +404,6 @@
 <script src="assets/js/data.js?v=21"></script>
 <script src="assets/js/store.js?v=30"></script>
 <script src="assets/js/public-catalogue.js?v=3"></script>
-<script type="module" src="assets/js/three-scenes.js?v=2"></script>
+<script type="module" src="assets/js/three-scenes.js?v=3"></script>
 </body>
 </html>
