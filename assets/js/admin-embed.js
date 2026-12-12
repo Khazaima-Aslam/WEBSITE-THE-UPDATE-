@@ -1,9 +1,11 @@
-/* The Buildstruct — admin-codebook.js
-   Auth-guarded admin workspace that embeds The Buildstruct Codebook
-   (CDA Islamabad bye laws, hosted on GitHub Pages). */
+/* The Buildstruct — admin-embed.js
+   Auth-guarded admin workspace that shows a tool in a frame:
+   the Codebook (CDA bye laws, GitHub Pages) or the Lead finder (lead-finder/).
+   The page sets <body data-embed-base="..."> to choose the tool. */
 (function (global) {
   "use strict";
-  const BASE = (global.CKA_CONFIG && global.CKA_CONFIG.codebookUrl) || "https://khazaima-aslam.github.io/BYE-LAWS/";
+  const BASE = document.body.dataset.embedBase ||
+    (global.CKA_CONFIG && global.CKA_CONFIG.codebookUrl) || "https://khazaima-aslam.github.io/BYE-LAWS/";
   const STORE = global.CKAStore;
   const client = STORE && STORE.supabase;
   if (!STORE || !client) { global.location.replace("admin-login.html"); return; }
@@ -13,14 +15,16 @@
   const openLink = document.getElementById("cb-open");
   const links = Array.from(document.querySelectorAll("[data-cb]"));
 
+  function slug(page) { return page.replace(/^index\.html#?/, "").replace(".html", "") || "home"; }
+
   function show(btn, push) {
     const page = btn.getAttribute("data-cb");
-    const url = BASE + (page === "index.html" ? "" : page);
+    const url = new URL(page === "index.html" ? "" : page, new URL(BASE, global.location.href)).href;
     links.forEach((b) => b.classList.toggle("is-active", b === btn));
     crumb.textContent = btn.getAttribute("data-label");
     openLink.href = url;
     if (frame.getAttribute("src") !== url) frame.setAttribute("src", url);
-    if (push) history.replaceState(null, "", "#" + page.replace(".html", ""));
+    if (push) history.replaceState(null, "", "#" + slug(page));
   }
 
   async function guard() {
@@ -57,11 +61,11 @@
         const b = links.find((x) => x.getAttribute("data-key") === e.key);
         if (b) { e.preventDefault(); show(b, true); }
       });
-      const start = links.find((b) => "#" + b.getAttribute("data-cb").replace(".html", "") === global.location.hash) || links[0];
+      const start = links.find((b) => "#" + slug(b.getAttribute("data-cb")) === global.location.hash) || links[0];
       show(start, false);
       document.body.style.visibility = "visible";
     } catch (err) {
-      console.error("CODEBOOK ADMIN BOOT FAILED", err);
+      console.error("ADMIN EMBED BOOT FAILED", err);
       global.location.replace("admin-login.html");
     }
   }

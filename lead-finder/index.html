@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>The Buildstruct · Lead finder</title>
+<link rel="icon" href="assets/brand/mark.svg" type="image/svg+xml">
+<link rel="preload" href="assets/fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/css/app.css">
+</head>
+<body>
+<a class="skip" href="#search">Skip to main content</a>
+
+<header class="site-header" id="top">
+  <div class="wrap header-in">
+    <a class="brand" href="#top" aria-label="The Buildstruct lead finder">
+      <img src="assets/brand/mark.svg" alt="" width="28" height="28">
+      <span class="wordmark">THE BUILDSTRUCT</span>
+    </a>
+    <nav class="nav" aria-label="Sections">
+      <a href="#search" class="active">Search</a>
+      <a href="#results">Results</a>
+      <a href="#how">How it works</a>
+    </nav>
+    <a class="btn btn-ink btn-sm is-disabled" id="headerDownload" aria-disabled="true" href="#results">Download Excel</a>
+  </div>
+</header>
+
+<main>
+  <!-- 01 Search ------------------------------------------------------------>
+  <section class="band band-paper hero" id="search">
+    <div class="wrap hero-grid">
+      <div class="hero-copy">
+        <p class="kicker reveal"><span class="dot" aria-hidden="true">●</span> Lead finder</p>
+        <h1 class="hero-title reveal">Find clients<br>abroad<span class="stop">.</span></h1>
+        <p class="lead reveal">Developers, contractors and architects anywhere. Their published contacts, in one Excel sheet.</p>
+
+        <form class="card search-card reveal" id="searchForm" autocomplete="off" novalidate>
+          <div class="field">
+            <label class="mono-label" for="locInput"><span class="num">01</span> Where</label>
+            <div class="chip-input" id="chipBox">
+              <div class="chips" id="locChips"></div>
+              <input id="locInput" type="text" placeholder="Add a city or country, press Enter" aria-describedby="locHint">
+            </div>
+            <div class="suggest" id="locSuggest" aria-label="Quick add">
+              <button type="button" class="pill pill-line" data-loc="Dubai, UAE">Dubai</button>
+              <button type="button" class="pill pill-line" data-loc="Riyadh, Saudi Arabia">Riyadh</button>
+              <button type="button" class="pill pill-line" data-loc="Doha, Qatar">Doha</button>
+              <button type="button" class="pill pill-line" data-loc="London, UK">London</button>
+              <button type="button" class="pill pill-line" data-loc="Toronto, Canada">Toronto</button>
+              <button type="button" class="pill pill-line" data-loc="Sydney, Australia">Sydney</button>
+            </div>
+            <p class="hint" id="locHint"></p>
+          </div>
+
+          <div class="field">
+            <span class="mono-label"><span class="num">02</span> Who</span>
+            <div class="pills" id="catPills" role="group" aria-label="Company types"></div>
+          </div>
+
+          <details class="more">
+            <summary class="mono-label"><span class="num">03</span> Options <span class="chev" aria-hidden="true">+</span></summary>
+            <div class="opts-grid">
+              <label class="opt"><span>Max companies</span><input type="number" id="optMax" min="10" max="3000" step="10" value="200"></label>
+              <label class="opt"><span>Radius km <em>0 = whole city, max 50</em></span><input type="number" id="optRadius" min="0" max="50" step="5" value="0"></label>
+              <label class="opt"><span>Pages per website</span><input type="number" id="optPages" min="1" max="10" value="4"></label>
+              <label class="opt"><span>Minimum score</span><input type="number" id="optMinScore" min="0" max="100" step="5" value="0"></label>
+            </div>
+            <div class="toggles">
+              <label class="toggle"><input type="checkbox" id="optOsm" checked><span></span>OpenStreetMap</label>
+              <label class="toggle"><input type="checkbox" id="optVisit" checked><span></span>Read company websites</label>
+              <label class="toggle"><input type="checkbox" id="optContact"><span></span>Only with email or phone</label>
+            </div>
+            <div class="opts-grid keys">
+              <label class="opt"><span>Google Places key <em id="kGoogle"></em></span><input type="password" id="keyGoogle" placeholder="Optional"></label>
+              <label class="opt"><span>Hunter.io key <em id="kHunter"></em></span><input type="password" id="keyHunter" placeholder="Optional"></label>
+              <label class="opt"><span>Apollo.io key <em id="kApollo"></em></span><input type="password" id="keyApollo" placeholder="Optional"></label>
+              <label class="opt"><span>Skip companies in earlier sheets</span><input type="file" id="optExclude" accept=".xlsx" multiple></label>
+            </div>
+          </details>
+
+          <div class="actions">
+            <button class="btn btn-ink btn-lg" type="submit" id="findBtn">Find leads</button>
+            <a class="link-arrow" href="#how">How it works <span aria-hidden="true">→</span></a>
+          </div>
+          <div class="progress" id="progress" hidden>
+            <div class="bar"><span id="progressBar"></span></div>
+            <p class="mono" id="progressMsg">Starting</p>
+          </div>
+          <div class="warnings" id="searchWarnings"></div>
+        </form>
+      </div>
+
+      <div class="stage reveal" id="globeStage">
+        <svg class="stage-fallback" viewBox="0 0 400 400" aria-hidden="true">
+          <circle cx="200" cy="190" r="140" fill="none" stroke="#111" stroke-opacity=".5"/>
+          <ellipse cx="200" cy="190" rx="60" ry="140" fill="none" stroke="#111" stroke-opacity=".25"/>
+          <ellipse cx="200" cy="190" rx="110" ry="140" fill="none" stroke="#111" stroke-opacity=".2"/>
+          <line x1="60" y1="190" x2="340" y2="190" stroke="#111" stroke-opacity=".25"/>
+          <ellipse cx="200" cy="120" rx="124" ry="18" fill="none" stroke="#111" stroke-opacity=".2"/>
+          <ellipse cx="200" cy="260" rx="124" ry="18" fill="none" stroke="#111" stroke-opacity=".2"/>
+          <ellipse cx="200" cy="360" rx="70" ry="8" fill="#111" fill-opacity=".06"/>
+        </svg>
+        <canvas id="globe" aria-label="3D globe showing your search locations and leads" role="img"></canvas>
+        <span class="caption-pill" id="globeCaption">Drag to turn</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 02 Results ----------------------------------------------------------->
+  <section class="band band-white" id="results">
+    <div class="wrap">
+      <p class="kicker reveal"><span class="num">02</span> Results</p>
+      <h2 class="reveal">Your leads.<br><em>Best fit first.</em></h2>
+
+      <div class="stats reveal" aria-live="polite">
+        <div><span class="fig" id="sLeads">0</span><span class="mono">Leads</span></div>
+        <div><span class="fig" id="sEmail">0</span><span class="mono">With email</span></div>
+        <div><span class="fig" id="sPhone">0</span><span class="mono">With phone</span></div>
+        <div><span class="fig" id="sHot">0</span><span class="mono">Hot</span></div>
+      </div>
+
+      <div class="toolbar reveal">
+        <div class="pills" id="fitPills" role="group" aria-label="Filter by fit">
+          <button type="button" class="pill is-on" data-fit="">All</button>
+          <button type="button" class="pill" data-fit="Hot">Hot</button>
+          <button type="button" class="pill" data-fit="Warm">Warm</button>
+          <button type="button" class="pill" data-fit="Cold">Cold</button>
+        </div>
+        <input type="search" id="filterText" placeholder="Filter by name, city or email" aria-label="Filter results">
+        <a class="btn btn-accent is-disabled" id="download" aria-disabled="true" href="#">Download Excel</a>
+      </div>
+
+      <div class="table-card reveal">
+        <table class="leads" id="leadsTable">
+          <thead><tr><th class="c-score">Score</th><th>Company</th><th>Location</th><th>Email</th><th>Phone</th><th class="c-links">Links</th></tr></thead>
+          <tbody id="leadsBody"><tr class="empty"><td colspan="6">Pick a place and press Find leads.</td></tr></tbody>
+        </table>
+        <p class="table-note mono" id="tableNote"></p>
+      </div>
+      <div id="warnings" class="warnings"></div>
+    </div>
+  </section>
+
+  <!-- 03 How it works ------------------------------------------------------>
+  <section class="band band-dark" id="how">
+    <div class="wrap">
+      <p class="kicker reveal"><span class="num">03</span> How it works</p>
+      <h2 class="reveal">Three steps.<br><em>Public pages only.</em></h2>
+      <ol class="steps reveal-group">
+        <li class="reveal"><span class="num">01</span><h3>Pick places</h3><p>Any city, region or country.</p></li>
+        <li class="reveal"><span class="num">02</span><h3>Read their sites</h3><p>Published emails, phones and pages. Robots rules respected.</p></li>
+        <li class="reveal"><span class="num">03</span><h3>Reach out</h3><p>One sheet, scored by fit. Track every reply.</p></li>
+      </ol>
+      <p class="fine reveal">Business contacts that companies publish themselves. No LinkedIn scraping, no logins. Send relevant messages with an opt-out.</p>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-in">
+    <a class="brand" href="#top"><img src="assets/brand/mark.svg" alt="" width="24" height="24"><span class="wordmark">THE BUILDSTRUCT</span></a>
+    <p class="mono">© The Buildstruct Private Limited · Islamabad</p>
+  </div>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>window.CKA_CONFIG = { supabaseUrl: "https://qrjglihvjhhemqoegqmt.supabase.co", supabaseAnonKey: "sb_publishable_8dwB_hn54sbrDsLgZR_7HQ_GEB9yHs4" };</script>
+<script type="module" src="assets/js/app.js?v=3"></script>
+</body>
+</html>

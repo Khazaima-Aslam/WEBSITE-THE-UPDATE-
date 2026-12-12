@@ -815,6 +815,7 @@
     const hit = (...xs) => !q || xs.join(" ").toLowerCase().includes(q);
     $$(".adm__navlink[data-view]").forEach((b) => { const label = b.childNodes[1].textContent.trim(); if (hit(label, "page")) items.push({ kind: "Page", title: label, sub: `Press ${b.dataset.key}`, run: () => setView(b.dataset.view) }); });
     if (hit("catalogue products prices")) items.push({ kind: "Page", title: "Catalogue manager", sub: "Products, prices and categories", run: () => { global.location.href = "admin.html"; } });
+    if (hit("leads lead finder clients overseas scrapper")) items.push({ kind: "Page", title: "Lead finder", sub: "Find overseas clients and export to Excel", run: () => { global.location.href = "admin-leads.html"; } });
     if (hit("codebook bye laws cda regulations")) items.push({ kind: "Page", title: "Codebook", sub: "CDA bye laws, search and plot checker", run: () => { global.location.href = "admin-codebook.html"; } });
     if (q) {
       state.quotes.forEach((r) => { if (hit(r.reference, r.contact_name, r.contact_phone, r.contact_email, r.delivery_city)) items.push({ kind: "Quote", title: `${r.reference} · ${r.contact_name || "Customer"}`, sub: `${r.status} · ${pkr(r.subtotal)}`, run: () => { setView("quotes"); proxyOpen("quote", r.id); } }); });

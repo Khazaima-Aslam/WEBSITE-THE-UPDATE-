@@ -2,6 +2,12 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "cleanUrls": false,
   "trailingSlash": false,
+  "functions": {
+    "api/leads.py": {
+      "maxDuration": 300,
+      "excludeFiles": "{assets/**,lead-finder/**,docs/**,db/**,*.zip,*.html,*.md}"
+    }
+  },
   "headers": [
     {
       "source": "/(.*)",
