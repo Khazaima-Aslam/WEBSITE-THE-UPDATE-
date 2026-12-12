@@ -63,7 +63,7 @@
             <summary class="mono-label"><span class="num">03</span> Options <span class="chev" aria-hidden="true">+</span></summary>
             <div class="opts-grid">
               <label class="opt"><span>Max companies</span><input type="number" id="optMax" min="10" max="3000" step="10" value="200"></label>
-              <label class="opt"><span>Radius km <em>0 = whole area</em></span><input type="number" id="optRadius" min="0" max="500" step="5" value="0"></label>
+              <label class="opt"><span>Radius km <em>0 = whole city, max 50</em></span><input type="number" id="optRadius" min="0" max="50" step="5" value="0"></label>
               <label class="opt"><span>Pages per website</span><input type="number" id="optPages" min="1" max="10" value="4"></label>
               <label class="opt"><span>Minimum score</span><input type="number" id="optMinScore" min="0" max="100" step="5" value="0"></label>
             </div>
@@ -88,6 +88,7 @@
             <div class="bar"><span id="progressBar"></span></div>
             <p class="mono" id="progressMsg">Starting</p>
           </div>
+          <div class="warnings" id="searchWarnings"></div>
         </form>
       </div>
 
@@ -167,6 +168,6 @@
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>window.CKA_CONFIG = { supabaseUrl: "https://qrjglihvjhhemqoegqmt.supabase.co", supabaseAnonKey: "sb_publishable_8dwB_hn54sbrDsLgZR_7HQ_GEB9yHs4" };</script>
-<script type="module" src="assets/js/app.js?v=2"></script>
+<script type="module" src="assets/js/app.js?v=3"></script>
 </body>
 </html>

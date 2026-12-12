@@ -5,6 +5,8 @@ from __future__ import annotations
 
 import logging
 
+import requests
+
 from ..categories import CATEGORIES
 from ..geocode import Place
 from ..http import PoliteClient
@@ -14,8 +16,13 @@ log = logging.getLogger(__name__)
 
 OVERPASS_URLS = [
     "https://overpass-api.de/api/interpreter",
-    "https://overpass.kumi.systems/api/interpreter",
+    "https://overpass.private.coffee/api/interpreter",  # formerly overpass.kumi.systems
+    "https://maps.vk.com/osm/tools/overpass/api/interpreter",
 ]
+# Hosted on Vercel, one request may run 300 s, so each server gets a short, fixed slot
+# with no automatic retries, and big radii are capped to keep queries light.
+SERVER_TIMEOUT = 80
+MAX_RADIUS_KM = 50
 
 
 def _selector(key: str, value: str, name_regex: str = "") -> str:
@@ -96,19 +103,35 @@ def element_to_lead(el: dict, place: Place, category_keys: list[str]) -> Lead | 
 
 def search(place: Place, category_keys: list[str], client: PoliteClient,
            radius_km: float | None = None, limit: int = 500) -> list[Lead]:
-    query = build_query(place, category_keys, radius_km)
-    last_err: Exception | None = None
+    if radius_km:
+        radius_km = min(radius_km, MAX_RADIUS_KM)
+    query = build_query(place, category_keys, radius_km, timeout=SERVER_TIMEOUT - 5)
+    errors: list[str] = []
     for url in OVERPASS_URLS:
+        host = url.split("/")[2]
         try:
-            r = client.api_post(url, data={"data": query}, timeout=125)
+            # Plain request (no retry adapter): a busy server is skipped, not retried for minutes.
+            r = requests.post(url, data={"data": query}, timeout=(10, SERVER_TIMEOUT),
+                              headers={"User-Agent": client.user_agent, "Referer": "https://thebuildstruct.com/"})
+            if r.status_code == 429:
+                raise RuntimeError("busy (too many requests)")
+            if r.status_code in (502, 503, 504):
+                raise RuntimeError(f"busy (HTTP {r.status_code})")
             r.raise_for_status()
-            elements = r.json().get("elements", [])
+            data = r.json()
+            remark = str(data.get("remark", ""))
+            if "runtime error" in remark.lower() and not data.get("elements"):
+                raise RuntimeError("query too big for this server")
+            elements = data.get("elements", [])
             break
-        except Exception as e:  # try the mirror
-            log.warning("Overpass %s failed: %s", url, e)
-            last_err = e
+        except requests.Timeout:
+            errors.append(f"{host}: no answer in {SERVER_TIMEOUT}s")
+        except Exception as e:  # try the next server
+            errors.append(f"{host}: {e}")
+        log.warning("Overpass %s failed: %s", url, errors[-1])
     else:
-        raise RuntimeError(f"OpenStreetMap search failed: {last_err}")
+        raise RuntimeError("OpenStreetMap servers are busy right now (" + "; ".join(errors) +
+                           "). Try again in a few minutes, use a smaller radius, or add a Google Places key.")
 
     leads = [l for el in elements if (l := element_to_lead(el, place, category_keys))]
     return leads[:limit]

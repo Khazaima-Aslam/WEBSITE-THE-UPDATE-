@@ -132,7 +132,7 @@ $("#searchForm").addEventListener("submit", async e => {
   setDownload(null);
   const body = {
     locations, categories,
-    max_leads: +$("#optMax").value || 200, radius_km: +$("#optRadius").value || 0,
+    max_leads: +$("#optMax").value || 200, radius_km: Math.min(50, +$("#optRadius").value || 0),
     pages_per_site: +$("#optPages").value || 4, min_score: +$("#optMinScore").value || 0,
     use_osm: $("#optOsm").checked, visit_websites: $("#optVisit").checked, only_with_contact: $("#optContact").checked,
     keys: { google: $("#keyGoogle").value.trim(), hunter: $("#keyHunter").value.trim(), apollo: $("#keyApollo").value.trim() },
@@ -140,7 +140,7 @@ $("#searchForm").addEventListener("submit", async e => {
   };
   $("#progress").hidden = false;
   progress(0.01, "Starting");
-  state.leads = []; render(); $("#warnings").innerHTML = "";
+  state.leads = []; render(); showWarnings([]);
   try {
     await runSearch(body);
   } catch (err) {
@@ -189,7 +189,7 @@ async function runSearch(body) {
   let { leads } = await call("prepare", { leads: raw, max_leads: body.max_leads, exclude_files: body.exclude_files });
   if (!leads.length) {
     showWarnings(warnings.length ? warnings : ["No companies found. Try a bigger area, more categories, or add a Google key."]);
-    return toast("No leads found. Try a bigger area or more types.");
+    return toast(warnings.length ? "No leads found. See the note under the progress bar." : "No leads found. Try a bigger area or more types.");
   }
 
   // Read company websites, a few per request, several requests at a time.
@@ -231,7 +231,9 @@ async function runSearch(body) {
   if (leads.length) setTimeout(() => $("#results").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }), 600);
 }
 function showWarnings(list) {
-  $("#warnings").innerHTML = list.map(w => `<p>${esc(w)}</p>`).join("");
+  const html = list.map(w => `<p>${esc(w)}</p>`).join("");
+  $("#warnings").innerHTML = html;
+  $("#searchWarnings").innerHTML = html;
 }
 
 async function downloadExcel(e) {
