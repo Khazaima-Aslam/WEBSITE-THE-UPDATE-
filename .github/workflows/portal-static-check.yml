@@ -28,6 +28,7 @@ jobs:
           node --check assets/js/admin-bidding.js
           node --check assets/js/admin-supplier-accounts.js
           node --check assets/js/admin-runtime.js
+          node --check assets/js/admin-codebook.js
           node --check assets/js/admin-catalogue-pro.js
           node --check assets/js/public-catalogue.js
           node --check assets/js/material-card-links.js

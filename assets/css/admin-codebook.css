@@ -1,0 +1,15 @@
+/* The Buildstruct — Codebook workspace (CDA bye laws, embedded) */
+.cb__main{ display:flex; flex-direction:column; min-height:100vh; padding-bottom:20px; }
+.cb .cat__topbar{ margin-bottom:16px; }
+.cb__eyebrow{ color:var(--muted); font-weight:500; margin-right:4px; }
+.cb__eyebrow::after{ content:"/"; margin-left:8px; color:var(--faint); }
+.cb__open{ display:inline-flex; align-items:center; gap:7px; padding:.5em .9em; font-size:.82rem; }
+.cb__open .ic{ width:15px; height:15px; }
+.cb__frame{ flex:1; min-height:calc(100vh - 100px); border:1px solid var(--line-2); border-radius:16px; overflow:hidden; background:#fff; box-shadow:0 1px 2px rgba(0,0,0,.04); }
+.cb__frame iframe{ display:block; width:100%; height:100%; min-height:calc(100vh - 100px); border:0; }
+@media (max-width:900px){
+  .cb__main{ min-height:0; }
+  .cb__frame, .cb__frame iframe{ min-height:calc(100vh - 190px); }
+  .cb__open span, .cb__open{ font-size:0; gap:0; padding:.5em; }
+  .cb__open .ic{ width:17px; height:17px; }
+}
