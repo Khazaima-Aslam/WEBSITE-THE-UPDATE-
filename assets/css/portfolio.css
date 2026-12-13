@@ -110,4 +110,16 @@
   .pf-grid{ grid-template-columns:1fr 1fr; }
   .pf-card--lg{ grid-column:span 2; aspect-ratio:16/9; }
   [data-reveal],[data-reveal-group] > *{ opacity:1 !important; transform:none !important; filter:none !important; }
+  .pf-card[hidden]{ display:block !important; }
+  .pf-svc{ grid-template-columns:repeat(4,1fr); gap:8px; }
+  .pf-svc__card{ padding:12px; }
+  .pf-svc__card p{ font-size:9pt; }
+  .pf-steps{ grid-template-columns:repeat(4,1fr); }
+  .pf-team{ grid-template-columns:repeat(4,1fr); }
+  .pf-company{ grid-template-columns:1fr; }
+  .pf-company__mark{ display:none !important; }
+  .bs-stage canvas{ display:none !important; }
+  .bs-stage .bs-stage__fallback{ display:block !important; opacity:1 !important; }
+  .pf-cover .bs-hero__grid{ grid-template-columns:1.2fr 1fr; }
+  .pf-cover .bs-stage{ height:90mm; }
 }
